@@ -1,1 +1,167 @@
 # EECS4413-Team10
+
+# ZYAN&SONS — EECS 4413 Team 10 E-Store
+
+An online music store with a pixel-art shop floor. Customers walk into a top-down store drawn in the style of pixelart, hover over a section of the shop, and click into it to browse that part of the catalog.
+
+Built for EECS 4413 (Building E-Commerce Systems), York University, Fall 2026.
+
+## Features
+
+**Customers**
+- Register, sign in and sign out; manage profile, saved addresses and card, and purchase history
+- Browse the catalog by section from the shop floor, or from a regular catalog view
+- Filter by category, brand and model; search by keyword; sort by price or name
+- Product pages with description, price, image and stock remaining
+- Shopping cart with live totals; items are kept when you go back to shopping
+- Checkout with saved or one-time billing and shipping details, and mock payment processing
+
+**Administrators**
+- Sales history, filterable by customer, product and date
+- Customer accounts: view and update customer details and purchase history
+- Inventory: adjust stock, add new products, view inventory history
+
+**Store sections:** Guitars · Basses · Keys & Pianos · Drums & Percussion · Woodwinds · Brass · Amps & Pedals · Accessories
+
+## Tech stack
+
+| Layer | Technology |
+| --- | --- |
+| Frontend | React (Vite), React Router |
+| Backend | Spring Boot 3 (Java 21), Spring Security |
+| Payment | Separate Spring Boot service (mock payment rules) |
+| Database | PostgreSQL 16, migrations with Flyway |
+| Data access | DAO pattern: DAO interfaces implemented with `JdbcTemplate` |
+| Runtime | Docker Compose |
+
+## Running locally
+
+**Prerequisites:** Docker Desktop (on Windows, with the WSL2 backend) and Git.
+
+```bash
+git clone https://github.com/Zyan1403/EECS4413-Team10.git
+cd EECS4413-Team10
+cp .env.example .env        # then fill in the values
+docker compose up --build
+```
+
+| Service | URL |
+| --- | --- |
+| Website | http://localhost:5173 |
+| Backend API | http://localhost:8080/api |
+| Health check | http://localhost:8080/api/health |
+| PostgreSQL | localhost:5433 (user and database `estore`) |
+
+**Demo accounts** (created by the seed data):
+
+| Role | Email | Password |
+| --- | --- | --- |
+| Admin | [ADMIN EMAIL] | [PASSWORD] |
+| Customer | [CUSTOMER EMAIL] | [PASSWORD] |
+
+**Reset the database to its seeded state:**
+
+```bash
+docker compose down -v
+docker compose up --build
+```
+
+### Environment variables
+
+| Variable | Used by | Purpose |
+| --- | --- | --- |
+| `DB_PASSWORD` | db, backend | PostgreSQL password |
+| `JWT_SECRET` | backend | Signs login tokens. Use a long random string |
+
+Never commit `.env`. Only `.env.example` belongs in the repo.
+
+## Project structure
+
+```text
+EECS4413-Team10/
+├── docker-compose.yml
+├── .env.example
+├── backend/                     Spring Boot app (main API)
+│   └── src/main/java/.../estore/
+│       ├── controller/          REST endpoints: validate input, call a service, return JSON
+│       ├── service/             Business logic: identity, catalog, cart, ordering, admin
+│       ├── dao/                 DAO interfaces + implementations: the only place SQL lives
+│       ├── model/               Domain classes: User, Item, Order, ...
+│       └── config/              Security, data source, CORS
+│   └── src/main/resources/
+│       ├── db/migration/        Flyway scripts: V1__schema.sql, V2__seed.sql
+│       └── static/images/       Product images, named by SKU
+├── payment-service/             Mock payment web service
+├── frontend/                    React app
+│   └── src/
+│       ├── pages/               Shop floor, catalog, product, cart, checkout, account, admin
+│       ├── components/          Shared UI pieces
+│       ├── shopfloor/           Pixel-art scene, sprites and hotspots
+│       └── api/                 API client
+├── postman/                     Postman collection for every endpoint
+└── docs/                        Design notes, ER diagram, API reference
+```
+
+## Architecture
+
+The backend uses MVC with a DAO layer. Each layer only calls the one below it:
+
+```text
+React views  →  Controllers  →  Services  →  DAOs  →  PostgreSQL
+                                   ↓
+                            Payment service
+```
+
+Controllers never contain SQL, and DAOs never contain business rules. Full design details, class diagrams and the ER diagram are in [`docs/`](docs/) and in the project report.
+
+## API
+
+The full endpoint reference is in [`docs/api.md`](docs/api.md), and every endpoint has a request in the Postman collection under [`postman/`](postman/).
+
+All errors use one shape:
+
+```json
+{ "error": { "code": "NOT_FOUND", "message": "Item not found" } }
+```
+
+## Testing
+
+- **API tests:** import `postman/estore.postman_collection.json` into Postman and run the collection against a running stack.
+- **Unit tests:** `cd backend && ./mvnw test`
+
+## Team workflow
+
+**Branches.** Never push to `main` directly. Create a branch from `main` for each task:
+
+| Prefix | Use for | Example |
+| --- | --- | --- |
+| `feature/` | New functionality | `feature/catalog-sort` |
+| `fix/` | Bug fixes | `fix/login-401` |
+| `chore/` | Setup, config, CI, Docker | `chore/docker-healthcheck` |
+| `docs/` | Documentation and report material | `docs/erd` |
+
+**Pull requests.**
+- One task from the tracking sheet per PR, small enough to review in about 15 minutes
+- Title starts with the task ID, e.g. `T25: catalog filters and search`
+- At least **1 approving review** from a teammate before merging
+- The author merges after approval, using squash and merge
+- Don't merge if the GitHub Actions build is failing
+
+**Tracking sheet.**
+- Put your name in **Owner** when you take a task
+- Set **Status** to *In progress* when you open the branch, and *Done* when the PR is merged
+- Add the PR link to the task's row
+
+**Check-ins.** Weekly team call on [DAY, TIME]. A short async update in the group chat on other days: what you finished, what's next, and anything blocking you.
+
+## Team
+- Ayaan Mecklai
+- Hamza Panwala
+- Vansh Madan
+- Zyan Mulla
+
+## Credits
+
+- Product images: sources listed in [`docs/image-sources.md`](docs/image-sources.md)
+- Pixel art: [ARTIST / ASSET PACK, LICENSE]
+- Fonts: [FONT NAME], via Google Fonts
