@@ -1,0 +1,61 @@
+package ca.yorku.eecs4413.estore.controller;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
+
+import ca.yorku.eecs4413.estore.controller.dto.ApiError;
+import ca.yorku.eecs4413.estore.service.NotFoundException;
+
+/**
+ * Turns exceptions from any controller or service into the shared JSON error body, so
+ * services never deal with HTTP status codes. Add a handler here for each new service exception.
+ */
+@RestControllerAdvice
+public class ApiExceptionHandler {
+
+    private static final Logger log = LoggerFactory.getLogger(ApiExceptionHandler.class);
+
+    @ExceptionHandler(NotFoundException.class)
+    public ResponseEntity<ApiError> notFound(NotFoundException e) {
+        return error(HttpStatus.NOT_FOUND, "NOT_FOUND", e.getMessage());
+    }
+
+    @ExceptionHandler(NoResourceFoundException.class)
+    public ResponseEntity<ApiError> noSuchEndpoint(NoResourceFoundException e) {
+        return error(HttpStatus.NOT_FOUND, "NOT_FOUND", "No endpoint at /" + e.getResourcePath());
+    }
+
+    /** A path or query value has the wrong type, e.g. {@code /api/items/abc}. */
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ApiError> badParameter(MethodArgumentTypeMismatchException e) {
+        return error(HttpStatus.BAD_REQUEST, "BAD_REQUEST", "Invalid value for '" + e.getName() + "'");
+    }
+
+    /** A request body failed its {@code @Valid} constraints. */
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<ApiError> invalidBody(MethodArgumentNotValidException e) {
+        String message = e.getBindingResult().getFieldErrors().stream()
+                .map(f -> f.getField() + ": " + f.getDefaultMessage())
+                .findFirst()
+                .orElse("Invalid request body");
+        return error(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", message);
+    }
+
+    /** Anything unexpected: log the details, but don't leak them to the client. */
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<ApiError> unexpected(Exception e) {
+        log.error("Unhandled error", e);
+        return error(HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR", "Something went wrong");
+    }
+
+    private static ResponseEntity<ApiError> error(HttpStatus status, String code, String message) {
+        return ResponseEntity.status(status).body(ApiError.of(code, message));
+    }
+}
