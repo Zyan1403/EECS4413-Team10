@@ -139,6 +139,7 @@ EECS4413-Team10/
 │       ├── pages/               Shop floor, catalog, product, cart, checkout, account, admin
 │       ├── components/          Shared UI pieces
 │       ├── shopfloor/           Pixel-art scene, sprites and hotspots
+│       ├── assets/              Site art (PNG) and its editable source files; see its README
 │       └── api/                 API client
 ├── postman/                     Postman collection for every endpoint
 └── docs/                        Design notes, ER diagram, API reference
@@ -208,5 +209,9 @@ All errors use one shape:
 ## Credits
 
 - Product images: sources listed in [`docs/image-sources.md`](docs/image-sources.md)
-- Pixel art: [ARTIST / ASSET PACK, LICENSE]
+- Pixel art (list of every file in [`frontend/src/assets/`](frontend/src/assets/README.md)):
+  - Store background: made by the team
+  - Characters: [Fantasy RPG – Medieval townsfolk](https://franuka.itch.io/) by [Franuka](https://twitter.com/franuka_art), licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+  - Instruments sprite sheet: [Instrument and More](https://lullabyjazz.itch.io/insturment-and-more) by LullabyJazz
+  - Counter: [SOURCE TO BE ADDED]
 - Fonts: [FONT NAME], via Google Fonts

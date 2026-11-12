@@ -1,0 +1,18 @@
+Instrument and More, by LullabyJazz
+https://lullabyjazz.itch.io/insturment-and-more
+
+The download (instrument_and_more.zip, 36 kB) contains no license file. These are the
+terms from the itch.io page, recorded on 2026-11-12:
+
+  YOU CAN:   Edit and use the asset in any commercial or non commercial project
+  YOU CAN'T: Resell or distribute the asset to others
+  Credits required: "by LullabyJazz"
+
+What this means for us:
+  - Using it in the e-store and crediting LullabyJazz is allowed.
+  - Don't share instruments.png on its own (for example, outside the team or in a
+    public asset folder). Our GitHub repo is private, so it stays within the team
+    and the TA. If the repo is ever made public, check these terms again first.
+
+Used as: frontend/src/assets/shopfloor/instruments.png
+(the zip's instorment_and_more.png, renamed and otherwise unchanged)
