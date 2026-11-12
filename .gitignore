@@ -1,0 +1,12 @@
+# Secrets: real env files never go in git. Only the template is committed.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
+
+# OS files
+.DS_Store
+Thumbs.db

@@ -68,12 +68,31 @@ docker compose up --build
 
 ### Environment variables
 
+All configuration comes from one git-ignored `.env` file in the repo root. Copy [`.env.example`](.env.example) and fill in your own values; nobody shares passwords, and each teammate generates their own.
+
 | Variable | Used by | Purpose |
 | --- | --- | --- |
-| `DB_PASSWORD` | db, backend | PostgreSQL password |
-| `JWT_SECRET` | backend | Signs login tokens. Use a long random string |
+| `DB_PASSWORD` | db, backend | PostgreSQL password. **Required** |
+| `JWT_SECRET` | backend | Signs login tokens. At least 32 random bytes. **Required** |
+| `DB_USER` | db, backend | PostgreSQL user (default `estore`) |
+| `DATABASE_URL` | backend | JDBC URL. Each profile has a default; **required** in `cloud` |
+| `CORS_ALLOWED_ORIGINS` | backend | Frontend origins allowed to call the API. **Required** in `cloud` |
+| `SPRING_PROFILES_ACTIVE` | backend | `local` (default), `docker` or `cloud` |
+| `VITE_API_BASE_URL` | frontend | API base URL if not same-origin `/api`. Public, so never put a secret here |
 
-Never commit `.env`. Only `.env.example` belongs in the repo.
+If a required value is missing, the backend refuses to start and names the missing variable.
+
+Never commit `.env`. Only `.env.example` belongs in the repo. Cloud values go in the host's secret settings, never in a file.
+
+### Config profiles
+
+| Profile | When | Database | Where secrets come from |
+| --- | --- | --- | --- |
+| `local` | Backend run from the IDE or `./mvnw spring-boot:run` | `localhost:5433` | `.env` in the repo root (loaded automatically) |
+| `docker` | Backend run by `docker compose up` | `db:5432` inside the Compose network | `.env`, passed through by Compose |
+| `cloud` | Deployed backend | `DATABASE_URL` (no default) | The cloud host's environment/secret settings |
+
+The profile files are in [`backend/src/main/resources/`](backend/src/main/resources/): `application.properties` holds shared settings, and `application-<profile>.properties` holds overrides. None of them contain secrets.
 
 ## Project structure
 
