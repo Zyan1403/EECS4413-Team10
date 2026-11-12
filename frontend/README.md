@@ -1,6 +1,6 @@
 # Frontend
 
-React app for the ZYAN&SONS e-store, built with Vite and React Router.
+React app for the ZyansSmallDIHH e-store, built with Vite and React Router.
 
 ## Run it
 

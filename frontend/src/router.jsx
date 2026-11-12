@@ -1,5 +1,6 @@
 import { createBrowserRouter } from 'react-router'
 import Layout from './components/Layout.jsx'
+import RequireAuth from './auth/RequireAuth.jsx'
 import ErrorPage from './pages/ErrorPage.jsx'
 import ShopFloorPage from './pages/ShopFloorPage.jsx'
 import CatalogPage from './pages/CatalogPage.jsx'
@@ -29,7 +30,14 @@ export const router = createBrowserRouter([
       { path: 'checkout', element: <CheckoutPage /> },
       { path: 'login', element: <LoginPage /> },
       { path: 'register', element: <RegisterPage /> },
-      { path: 'account', element: <AccountPage /> },
+      {
+        path: 'account',
+        element: (
+          <RequireAuth>
+            <AccountPage />
+          </RequireAuth>
+        ),
+      },
       { path: 'admin', element: <AdminPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],

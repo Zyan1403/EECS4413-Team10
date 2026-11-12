@@ -12,7 +12,7 @@
 	<artifactId>estore</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
 	<name>estore</name>
-	<description>ZYAN&amp;SONS e-store backend (EECS 4413 Team 10)</description>
+	<description>ZyansSmallDIHH e-store backend (EECS 4413 Team 10)</description>
 
 	<properties>
 		<java.version>21</java.version>

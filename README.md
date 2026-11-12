@@ -1,6 +1,6 @@
 # EECS4413-Team10
 
-# ZYAN&SONS — EECS 4413 Team 10 E-Store
+# ZyansSmallDIHH — EECS 4413 Team 10 E-Store
 
 An online music store with a pixel-art shop floor. Customers walk into a top-down store drawn in the style of pixelart, hover over a section of the shop, and click into it to browse that part of the catalog.
 
