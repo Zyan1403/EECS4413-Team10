@@ -1,0 +1,7 @@
+# Keep the Docker build context small and free of local build output and IDE files.
+target/
+.idea/
+.vscode/
+*.iml
+.env
+.env.*

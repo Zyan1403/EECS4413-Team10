@@ -59,12 +59,35 @@ docker compose up --build
 | Admin | [ADMIN EMAIL] | [PASSWORD] |
 | Customer | [CUSTOMER EMAIL] | [PASSWORD] |
 
+Compose runs three containers, so everyone gets the same Postgres, Java and Node versions:
+
+| Service | Image | Notes |
+| --- | --- | --- |
+| `db` | `postgres:16-alpine` | Data kept in the `dbdata` volume |
+| `backend` | Built from [`backend/Dockerfile`](backend/Dockerfile) | Java 21, `docker` profile, starts once `db` is healthy |
+| `frontend` | Built from [`frontend/Dockerfile`](frontend/Dockerfile) | Node 22, Vite dev server, forwards `/api` and `/images` to `backend` |
+
+**Day-to-day commands:**
+
+```bash
+docker compose up --build          # start everything (add -d to run in the background)
+docker compose up --build backend  # rebuild the backend after Java changes
+docker compose logs -f backend     # follow one service's logs
+docker compose down                # stop (the database is kept)
+```
+
+Frontend edits reload in the browser right away, because `frontend/` is mounted into the container. Backend changes need a rebuild (the line above). You can also stop the `backend` container and run it from your IDE with the `local` profile, which still uses the database on `localhost:5433`.
+
+If `npm install` adds packages, rebuild the frontend with `docker compose up --build -V frontend`. The `-V` flag drops the container's old `node_modules`.
+
 **Reset the database to its seeded state:**
 
 ```bash
 docker compose down -v
 docker compose up --build
 ```
+
+**Port already in use?** Another app is using 5173, 8080 or 5433. Stop it, or change the left-hand number of that service's `ports:` entry in your own copy of `docker-compose.yml` and don't commit that change.
 
 ### Environment variables
 
@@ -75,7 +98,7 @@ All configuration comes from one git-ignored `.env` file in the repo root. Copy 
 | `DB_PASSWORD` | db, backend | PostgreSQL password. **Required** |
 | `JWT_SECRET` | backend | Signs login tokens. At least 32 random bytes. **Required** |
 | `DB_USER` | db, backend | PostgreSQL user (default `estore`) |
-| `DATABASE_URL` | backend | JDBC URL. Each profile has a default; **required** in `cloud` |
+| `DATABASE_URL` | backend | JDBC URL. Each profile has a default; **required** in `cloud`. Compose ignores it and always uses `db:5432` |
 | `CORS_ALLOWED_ORIGINS` | backend | Frontend origins allowed to call the API. **Required** in `cloud` |
 | `SPRING_PROFILES_ACTIVE` | backend | `local` (default), `docker` or `cloud` |
 | `VITE_API_BASE_URL` | frontend | API base URL if not same-origin `/api`. Public, so never put a secret here |

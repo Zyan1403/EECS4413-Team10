@@ -1,0 +1,70 @@
+# Runs the whole app for local development: PostgreSQL + Spring Boot backend + React frontend.
+#
+#   cp .env.example .env        then fill in DB_PASSWORD and JWT_SECRET
+#   docker compose up --build   website on http://localhost:5173
+#
+# Every teammate (and the TA) gets the same versions of Postgres, Java and Node, whatever
+# is installed on their machine. See the README for ports and how to reset the database.
+
+name: estore
+
+services:
+  # ---- PostgreSQL 16 -----------------------------------------------------------------------
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: estore
+      POSTGRES_USER: ${DB_USER:-estore}
+      # ":?" makes Compose stop with this message if the value is missing from .env
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is not set. Copy .env.example to .env and fill it in}
+    volumes:
+      # Data survives restarts. "docker compose down -v" deletes it (fresh, re-seeded database).
+      - dbdata:/var/lib/postgresql/data
+    ports:
+      # 5433 on your machine, so it never clashes with a Postgres you installed yourself.
+      # The backend run from the IDE (local profile) connects here.
+      - "5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # ---- Spring Boot backend -----------------------------------------------------------------
+  backend:
+    build: ./backend
+    environment:
+      # application-docker.properties points the datasource at db:5432 inside this network.
+      # DATABASE_URL is deliberately NOT passed through: the value in your .env (if any) is
+      # for the local profile (localhost:5433) and would be wrong inside a container.
+      SPRING_PROFILES_ACTIVE: docker
+      DB_USER: ${DB_USER:-estore}
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is not set. Copy .env.example to .env and fill it in}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is not set. Copy .env.example to .env and fill it in}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173}
+    ports:
+      - "8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # ---- React frontend (Vite dev server) ----------------------------------------------------
+  frontend:
+    build: ./frontend
+    environment:
+      # Vite forwards /api and /images to the backend container (see vite.config.js).
+      API_PROXY_TARGET: http://backend:8080
+      # File-change events don't cross from Windows/macOS into containers, so poll instead.
+      WATCH_POLLING: "true"
+    volumes:
+      # Your source code is mounted in, so saving a file reloads the page without a rebuild.
+      - ./frontend:/app
+      # Keep the container's own node_modules (built for Linux) instead of your local one.
+      - /app/node_modules
+    ports:
+      - "5173:5173"
+    depends_on:
+      - backend
+
+volumes:
+  dbdata:

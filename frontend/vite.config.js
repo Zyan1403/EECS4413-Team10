@@ -13,6 +13,9 @@ export default defineConfig({
   server: {
     port: 5173,
     strictPort: true,
+    // Docker Compose sets WATCH_POLLING=true: file-change events from a mounted folder
+    // don't reach the container, so Vite checks for changes itself to keep hot reload working.
+    watch: process.env.WATCH_POLLING === 'true' ? { usePolling: true, interval: 300 } : undefined,
     // The dev server forwards API and image requests to the backend, so the browser
     // sees one origin: no CORS issues, and login cookies just work.
     proxy: {
