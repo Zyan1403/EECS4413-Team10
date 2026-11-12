@@ -4,13 +4,38 @@ import java.util.List;
 import java.util.Optional;
 
 import ca.yorku.eecs4413.estore.model.Item;
+import ca.yorku.eecs4413.estore.model.NewItem;
 
 /** Data access for the {@code items} table. */
 public interface ItemDao {
 
-    /** All items, ordered by id. */
+    /** Every item that is shown in the catalog (hidden items are left out), ordered by id. */
     List<Item> findAll();
 
-    /** The item with this id, or empty if there is none. */
+    /** The item with this id, hidden or not, or empty if there is none. */
     Optional<Item> findById(long id);
+
+    /** The item with this SKU, hidden or not, or empty if there is none. */
+    Optional<Item> findBySku(String sku);
+
+    /**
+     * Adds a product. Throws {@code DuplicateKeyException} if the SKU is taken; the service
+     * turns that into a 409. The starting stock is not logged here: the caller writes the
+     * {@code INITIAL} row with {@link InventoryLogDao#insert}, in the same transaction.
+     *
+     * @return the new item's id
+     */
+    long insert(NewItem item);
+
+    /**
+     * Adds {@code delta} (negative to remove) to the item's stock in a single statement, so
+     * two shoppers cannot both buy the last unit.
+     *
+     * @return the new stock level, or empty if there is no such item or the stock would drop
+     *         below 0 (nothing is changed in that case)
+     */
+    Optional<Integer> adjustQuantity(long itemId, int delta);
+
+    /** Shows or hides an item in the catalog. Returns false if there is no such item. */
+    boolean setActive(long itemId, boolean active);
 }
