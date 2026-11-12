@@ -15,8 +15,10 @@ import ca.yorku.eecs4413.estore.model.Item;
 public class JdbcItemDao implements ItemDao {
 
     private static final String SELECT_ITEM = """
-            SELECT id, sku, name, description, category, brand, model, price, quantity, image_url
-            FROM items
+            SELECT i.id, i.sku, i.name, i.description, c.name AS category, i.brand, i.model,
+                   i.price, i.quantity, i.image_url
+            FROM items i
+            JOIN categories c ON c.id = i.category_id
             """;
 
     /** Converts one result-set row into an {@link Item}. */
@@ -40,12 +42,12 @@ public class JdbcItemDao implements ItemDao {
 
     @Override
     public List<Item> findAll() {
-        return jdbc.query(SELECT_ITEM + " ORDER BY id", ITEM_ROW_MAPPER);
+        return jdbc.query(SELECT_ITEM + " ORDER BY i.id", ITEM_ROW_MAPPER);
     }
 
     @Override
     public Optional<Item> findById(long id) {
-        return jdbc.query(SELECT_ITEM + " WHERE id = ?", ITEM_ROW_MAPPER, id)
+        return jdbc.query(SELECT_ITEM + " WHERE i.id = ?", ITEM_ROW_MAPPER, id)
                 .stream()
                 .findFirst();
     }

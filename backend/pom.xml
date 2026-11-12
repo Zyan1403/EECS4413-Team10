@@ -41,6 +41,16 @@
 			<scope>runtime</scope>
 		</dependency>
 
+		<!-- Schema migrations: Flyway runs db/migration/V*__*.sql on startup (V1 = schema, V2 = seed) -->
+		<dependency>
+			<groupId>org.flywaydb</groupId>
+			<artifactId>flyway-core</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>org.flywaydb</groupId>
+			<artifactId>flyway-database-postgresql</artifactId>
+		</dependency>
+
 		<!-- Tests: JUnit 5, Mockito, MockMvc, plus ArchUnit to enforce the layering -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
