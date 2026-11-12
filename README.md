@@ -154,7 +154,10 @@ React views  →  Controllers  →  Services  →  DAOs  →  PostgreSQL
                             Payment service
 ```
 
-Controllers never contain SQL, and DAOs never contain business rules. Full design details, class diagrams and the ER diagram are in [`docs/`](docs/) and in the project report.
+Controllers never contain SQL, and DAOs never contain business rules. Full design details, class diagrams and the ER diagram are in [`docs/`](docs/) and in the project report:
+
+- [`docs/database.md`](docs/database.md): database design, ER diagram and the reasons behind it ([`docs/schema.sql`](docs/schema.sql) has the SQL)
+- [`docs/requirements.md`](docs/requirements.md): every spec requirement as a checklist, with IDs (C01, A01…) to reference in PRs
 
 ## API
 
