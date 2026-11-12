@@ -7,6 +7,9 @@ const apiTarget = process.env.API_PROXY_TARGET ?? 'http://localhost:8080'
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react()],
+  // Read VITE_* variables from the repo-root .env, the same file the backend uses.
+  // Vite only exposes VITE_* names to the browser, so DB_PASSWORD/JWT_SECRET never leak.
+  envDir: '..',
   server: {
     port: 5173,
     strictPort: true,
