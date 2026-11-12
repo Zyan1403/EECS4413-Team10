@@ -1,0 +1,57 @@
+package ca.yorku.eecs4413.payment;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+
+@WebMvcTest(PaymentController.class)
+class PaymentControllerTest {
+
+    private static final String VALID = """
+            {"cardHolder":"Ada Lovelace","cardNumber":"4111 1111 1111 1111","expiry":"12/30","cvv":"123","amount":59.99}""";
+
+    @Autowired
+    MockMvc mvc;
+
+    private org.springframework.test.web.servlet.ResultActions send(String json) throws Exception {
+        return mvc.perform(post("/payments/authorize").contentType(MediaType.APPLICATION_JSON).content(json));
+    }
+
+    @Test
+    void validRequestIsAnsweredWith200Either_Way() throws Exception {
+        send(VALID).andExpect(status().isOk()).andExpect(jsonPath("$.approved").value(true))
+                .andExpect(jsonPath("$.reference").exists()).andExpect(jsonPath("$.reason").doesNotExist());
+        send(VALID).andExpect(status().isOk()).andExpect(jsonPath("$.approved").value(true));
+        send(VALID).andExpect(status().isOk()).andExpect(jsonPath("$.approved").value(false))
+                .andExpect(jsonPath("$.reason").value("DECLINED")).andExpect(jsonPath("$.reference").doesNotExist());
+    }
+
+    @Test
+    void badCardNumberIs400() throws Exception {
+        send(VALID.replace("4111 1111 1111 1111", "12ab")).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.code").value("VALIDATION_FAILED"))
+                .andExpect(jsonPath("$.error.details[0].field").value("cardNumber"));
+    }
+
+    @Test
+    void badExpiryAndCvvAreBothReported() throws Exception {
+        send(VALID.replace("12/30", "13/30").replace("123", "1"))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.error.details.length()").value(2));
+    }
+
+    @Test
+    void nonPositiveAmountIs400() throws Exception {
+        send(VALID.replace("59.99", "0")).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void malformedJsonIs400() throws Exception {
+        send("{oops").andExpect(status().isBadRequest()).andExpect(jsonPath("$.error.code").value("BAD_REQUEST"));
+    }
+}
