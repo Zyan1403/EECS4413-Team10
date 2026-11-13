@@ -6,14 +6,12 @@ import java.util.Optional;
 
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
-import org.springframework.stereotype.Repository;
 
 import ca.yorku.eecs4413.estore.dao.OrderDao;
 import ca.yorku.eecs4413.estore.model.Order;
 import ca.yorku.eecs4413.estore.model.OrderItem;
 
 /** {@link OrderDao} implemented with {@link JdbcTemplate} and parameterized SQL. */
-@Repository
 public class JdbcOrderDao implements OrderDao {
 
     private static final String SELECT_ORDER = """

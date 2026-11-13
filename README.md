@@ -99,6 +99,8 @@ All configuration comes from one git-ignored `.env` file in the repo root. Copy 
 | `JWT_SECRET` | backend | Signs login tokens. At least 32 random bytes. **Required** |
 | `DB_USER` | db, backend | PostgreSQL user (default `estore`) |
 | `DATABASE_URL` | backend | JDBC URL. Each profile has a default; **required** in `cloud`. Compose ignores it and always uses `db:5432` |
+| `DB_POOL_SIZE` | backend | Most database connections open at once (default 10; 5 in `cloud`). Not passed through by Compose |
+| `DB_CONNECTION_TIMEOUT` | backend | How long a request waits for a free connection, e.g. `30s` (default). Not passed through by Compose |
 | `CORS_ALLOWED_ORIGINS` | backend | Frontend origins allowed to call the API. **Required** in `cloud` |
 | `SPRING_PROFILES_ACTIVE` | backend | `local` (default), `docker` or `cloud` |
 | `VITE_API_BASE_URL` | frontend | API base URL if not same-origin `/api`. Public, so never put a secret here |

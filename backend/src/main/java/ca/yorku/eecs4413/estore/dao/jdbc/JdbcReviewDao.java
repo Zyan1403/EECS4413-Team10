@@ -5,13 +5,11 @@ import java.util.Optional;
 
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
-import org.springframework.stereotype.Repository;
 
 import ca.yorku.eecs4413.estore.dao.ReviewDao;
 import ca.yorku.eecs4413.estore.model.Review;
 
 /** {@link ReviewDao} implemented with {@link JdbcTemplate} and parameterized SQL. */
-@Repository
 public class JdbcReviewDao implements ReviewDao {
 
     private static final String SELECT_REVIEW = """
