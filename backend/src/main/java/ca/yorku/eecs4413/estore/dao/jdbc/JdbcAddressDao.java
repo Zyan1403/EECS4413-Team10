@@ -5,13 +5,11 @@ import java.util.Optional;
 
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
-import org.springframework.stereotype.Repository;
 
 import ca.yorku.eecs4413.estore.dao.AddressDao;
 import ca.yorku.eecs4413.estore.model.Address;
 
 /** {@link AddressDao} implemented with {@link JdbcTemplate} and parameterized SQL. */
-@Repository
 public class JdbcAddressDao implements AddressDao {
 
     private static final String SELECT_ADDRESS = """

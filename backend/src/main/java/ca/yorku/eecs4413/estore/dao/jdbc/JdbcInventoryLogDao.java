@@ -4,13 +4,11 @@ import java.util.List;
 
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
-import org.springframework.stereotype.Repository;
 
 import ca.yorku.eecs4413.estore.dao.InventoryLogDao;
 import ca.yorku.eecs4413.estore.model.InventoryLogEntry;
 
 /** {@link InventoryLogDao} implemented with {@link JdbcTemplate} and parameterized SQL. */
-@Repository
 public class JdbcInventoryLogDao implements InventoryLogDao {
 
     private static final String INSERT = """

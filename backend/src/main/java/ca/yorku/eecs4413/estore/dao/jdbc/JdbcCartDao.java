@@ -4,13 +4,11 @@ import java.util.List;
 
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
-import org.springframework.stereotype.Repository;
 
 import ca.yorku.eecs4413.estore.dao.CartDao;
 import ca.yorku.eecs4413.estore.model.CartItem;
 
 /** {@link CartDao} implemented with {@link JdbcTemplate} and parameterized SQL. */
-@Repository
 public class JdbcCartDao implements CartDao {
 
     private static final String FIND_BY_USER = """

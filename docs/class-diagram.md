@@ -132,5 +132,6 @@ classDiagram
 |---|---|
 | **MVC** | React views → controllers → services → models |
 | **DAO** | DAO interfaces, each implemented by a `Jdbc...Dao` class that holds all the SQL |
-| **Singleton** | One shared database connection pool, used by every DAO |
+| **Singleton** | `config/DataSourceConfig` creates one shared database connection pool (a Spring singleton bean), used by every DAO. Its size and timeout are set per profile or by environment variable |
+| **Abstract Factory** | `dao/DaoFactory` creates the whole family of DAOs. `JdbcDaoFactory` makes the PostgreSQL versions; `dao/DaoConfig` picks the factory from `app.dao.implementation`, so services never depend on the storage |
 | **Facade** | `OrderService.checkout()` runs the whole checkout (stock check, payment, order, stock update) in one call |

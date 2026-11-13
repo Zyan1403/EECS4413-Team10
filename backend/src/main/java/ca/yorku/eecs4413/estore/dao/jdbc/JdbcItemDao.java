@@ -5,14 +5,12 @@ import java.util.Optional;
 
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
-import org.springframework.stereotype.Repository;
 
 import ca.yorku.eecs4413.estore.dao.ItemDao;
 import ca.yorku.eecs4413.estore.model.Item;
 import ca.yorku.eecs4413.estore.model.NewItem;
 
 /** {@link ItemDao} implemented with {@link JdbcTemplate} and parameterized SQL. */
-@Repository
 public class JdbcItemDao implements ItemDao {
 
     private static final String SELECT_ITEM = """

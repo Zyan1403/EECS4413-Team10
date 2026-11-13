@@ -4,13 +4,11 @@ import java.util.List;
 
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
-import org.springframework.stereotype.Repository;
 
 import ca.yorku.eecs4413.estore.dao.WishlistDao;
 import ca.yorku.eecs4413.estore.model.WishlistItem;
 
 /** {@link WishlistDao} implemented with {@link JdbcTemplate} and parameterized SQL. */
-@Repository
 public class JdbcWishlistDao implements WishlistDao {
 
     private static final String FIND_BY_USER = """
