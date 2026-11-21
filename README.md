@@ -191,8 +191,8 @@ All errors use one shape:
 **Pull requests.**
 - One task from the tracking sheet per PR, small enough to review in about 15 minutes
 - Title starts with the task ID, e.g. `T25: catalog filters and search`
-- At least **1 approving review** from a teammate before merging
-- The author merges after approval, using squash and merge
+- Ask a teammate to look it over, but an approving review is not required to merge
+- The author merges once the checks pass, using squash and merge
 - Don't merge if the GitHub Actions build is failing
 
 **Tracking sheet.**

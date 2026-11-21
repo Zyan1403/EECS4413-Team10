@@ -10,3 +10,10 @@
 # OS files
 .DS_Store
 Thumbs.db
+
+# Personal Claude Code settings
+.claude/settings.local.json
+
+# Team files kept next to the repo, never committed (task sheet, design zips)
+/*.xlsx
+/*.zip
