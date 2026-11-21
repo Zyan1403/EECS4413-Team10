@@ -30,11 +30,15 @@
 			<artifactId>spring-boot-starter-validation</artifactId>
 		</dependency>
 
-		<!-- BCrypt password hashing only. The full Spring Security starter (login, route
-		     protection) comes with T22/T23; adding it now would lock every endpoint. -->
+		<!-- Spring Security: BCrypt hashing, route protection (controller/security/SecurityConfig)
+		     and JWT signing for the AUTH_TOKEN cookie (config/JwtConfig). -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-security</artifactId>
+		</dependency>
 		<dependency>
 			<groupId>org.springframework.security</groupId>
-			<artifactId>spring-security-crypto</artifactId>
+			<artifactId>spring-security-oauth2-jose</artifactId>
 		</dependency>
 
 		<!-- DAO layer: JdbcTemplate over a single pooled DataSource (HikariCP) -->
