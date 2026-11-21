@@ -4,6 +4,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -11,6 +12,8 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import ca.yorku.eecs4413.estore.controller.dto.ApiError;
+import ca.yorku.eecs4413.estore.service.BadRequestException;
+import ca.yorku.eecs4413.estore.service.ConflictException;
 import ca.yorku.eecs4413.estore.service.NotFoundException;
 
 /**
@@ -25,6 +28,24 @@ public class ApiExceptionHandler {
     @ExceptionHandler(NotFoundException.class)
     public ResponseEntity<ApiError> notFound(NotFoundException e) {
         return error(HttpStatus.NOT_FOUND, "NOT_FOUND", e.getMessage());
+    }
+
+    /** The request is well-formed but not acceptable, e.g. an expired card. */
+    @ExceptionHandler(BadRequestException.class)
+    public ResponseEntity<ApiError> badRequest(BadRequestException e) {
+        return error(HttpStatus.BAD_REQUEST, e.details().isEmpty() ? "BAD_REQUEST" : "VALIDATION_FAILED", e.getMessage());
+    }
+
+    /** The request clashes with saved data, e.g. EMAIL_TAKEN. */
+    @ExceptionHandler(ConflictException.class)
+    public ResponseEntity<ApiError> conflict(ConflictException e) {
+        return error(HttpStatus.CONFLICT, e.code(), e.getMessage());
+    }
+
+    /** The body is missing or is not valid JSON. */
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<ApiError> unreadableBody(HttpMessageNotReadableException e) {
+        return error(HttpStatus.BAD_REQUEST, "BAD_REQUEST", "Malformed JSON request body");
     }
 
     @ExceptionHandler(NoResourceFoundException.class)
