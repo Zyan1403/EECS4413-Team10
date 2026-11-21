@@ -5,6 +5,7 @@ import java.time.Clock;
 import java.time.YearMonth;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,33 +21,72 @@ import ca.yorku.eecs4413.estore.model.Address;
 import ca.yorku.eecs4413.estore.model.PaymentMethod;
 import ca.yorku.eecs4413.estore.model.User;
 
-/** Identity component: creating customer accounts. Login and logout come next (T22). */
+/** Identity component: creating customer accounts, signing in and finding the signed-in user. */
 @Service
 public class IdentityService {
 
     /** BCrypt only looks at the first 72 bytes of a password, so longer ones are refused. */
     static final int MAX_PASSWORD_BYTES = 72;
 
+    /** The same message for an unknown email and a wrong password, so neither is revealed. */
+    static final String BAD_LOGIN_MESSAGE = "Incorrect email or password";
+
     private final UserDao userDao;
     private final AddressDao addressDao;
     private final PaymentMethodDao paymentMethodDao;
     private final PasswordEncoder passwordEncoder;
+    private final TokenService tokenService;
     private final Clock clock;
+
+    /**
+     * Checked against when the email is unknown, so a login for a missing account takes as
+     * long as one with a wrong password and the timing doesn't reveal which emails exist.
+     */
+    private final String dummyHash;
 
     @Autowired
     public IdentityService(UserDao userDao, AddressDao addressDao, PaymentMethodDao paymentMethodDao,
-            PasswordEncoder passwordEncoder) {
-        this(userDao, addressDao, paymentMethodDao, passwordEncoder, Clock.systemDefaultZone());
+            PasswordEncoder passwordEncoder, TokenService tokenService) {
+        this(userDao, addressDao, paymentMethodDao, passwordEncoder, tokenService, Clock.systemDefaultZone());
     }
 
     /** Lets tests fix "today", for the card expiry check. */
     IdentityService(UserDao userDao, AddressDao addressDao, PaymentMethodDao paymentMethodDao,
-            PasswordEncoder passwordEncoder, Clock clock) {
+            PasswordEncoder passwordEncoder, TokenService tokenService, Clock clock) {
         this.userDao = userDao;
         this.addressDao = addressDao;
         this.paymentMethodDao = paymentMethodDao;
         this.passwordEncoder = passwordEncoder;
+        this.tokenService = tokenService;
         this.clock = clock;
+        this.dummyHash = passwordEncoder.encode("no-such-account");
+    }
+
+    /**
+     * Checks an email and password (C04) and returns a session with a signed token.
+     *
+     * @throws UnauthorizedException {@code INVALID_CREDENTIALS} if the email is unknown or the
+     *                               password is wrong; the message never says which
+     */
+    public Session login(String email, String password) {
+        Optional<User> found = userDao.findByEmail(email.trim().toLowerCase(Locale.ROOT));
+        boolean passwordMatches = passwordEncoder.matches(password,
+                found.map(User::passwordHash).orElse(dummyHash));
+        if (found.isEmpty() || !passwordMatches) {
+            throw new UnauthorizedException("INVALID_CREDENTIALS", BAD_LOGIN_MESSAGE);
+        }
+        User user = found.get();
+        return new Session(user, tokenService.issue(user), tokenService.validFor());
+    }
+
+    /**
+     * The signed-in user's current details, read fresh from the database.
+     *
+     * @throws UnauthorizedException if the account no longer exists (e.g. deleted after sign-in)
+     */
+    public User currentUser(long userId) {
+        return userDao.findById(userId)
+                .orElseThrow(() -> new UnauthorizedException("Sign in to continue"));
     }
 
     /**

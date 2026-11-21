@@ -10,6 +10,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.Optional;
@@ -28,7 +29,7 @@ import ca.yorku.eecs4413.estore.model.Address;
 import ca.yorku.eecs4413.estore.model.PaymentMethod;
 import ca.yorku.eecs4413.estore.model.User;
 
-/** Registration rules, with the DAOs mocked so no database is needed. "Today" is fixed at 21 Nov 2026. */
+/** Registration and login rules, with the DAOs mocked so no database is needed. "Today" is fixed at 21 Nov 2026. */
 class IdentityServiceTest {
 
     private static final Clock NOV_2026 = Clock.fixed(Instant.parse("2026-11-21T12:00:00Z"), ZoneOffset.UTC);
@@ -40,6 +41,7 @@ class IdentityServiceTest {
     private AddressDao addressDao;
     private PaymentMethodDao paymentMethodDao;
     private PasswordEncoder passwordEncoder;
+    private TokenService tokenService;
     private IdentityService service;
 
     @BeforeEach
@@ -48,7 +50,10 @@ class IdentityServiceTest {
         addressDao = mock(AddressDao.class);
         paymentMethodDao = mock(PaymentMethodDao.class);
         passwordEncoder = new BCryptPasswordEncoder(4); // low cost keeps the tests fast
-        service = new IdentityService(userDao, addressDao, paymentMethodDao, passwordEncoder, NOV_2026);
+        tokenService = mock(TokenService.class);
+        when(tokenService.issue(any())).thenReturn("signed.jwt.token");
+        when(tokenService.validFor()).thenReturn(Duration.ofHours(2));
+        service = new IdentityService(userDao, addressDao, paymentMethodDao, passwordEncoder, tokenService, NOV_2026);
 
         when(userDao.findByEmail(any())).thenReturn(Optional.empty());
         when(userDao.insert(any())).thenReturn(7L);
@@ -172,5 +177,55 @@ class IdentityServiceTest {
         assertThat(IdentityService.cardBrand("378282246310005")).isEqualTo("AMEX");
         assertThat(IdentityService.cardBrand("6011111111111117")).isEqualTo("DISCOVER");
         assertThat(IdentityService.cardBrand("3056930009020004")).isEqualTo("OTHER");
+    }
+
+    // ---- login and currentUser ----
+
+    private User savedAda() {
+        return new User(7L, "ada@example.com", passwordEncoder.encode("correct horse"), "Ada", "Lovelace",
+                null, "CUSTOMER", null, null);
+    }
+
+    @Test
+    void loginWithRightPasswordReturnsSessionWithToken() {
+        when(userDao.findByEmail("ada@example.com")).thenReturn(Optional.of(savedAda()));
+
+        Session session = service.login(" ADA@example.com ", "correct horse");
+
+        assertThat(session.user().id()).isEqualTo(7L);
+        assertThat(session.token()).isEqualTo("signed.jwt.token");
+        assertThat(session.validFor()).isEqualTo(Duration.ofHours(2));
+    }
+
+    @Test
+    void loginWithWrongPasswordIsInvalidCredentials() {
+        when(userDao.findByEmail("ada@example.com")).thenReturn(Optional.of(savedAda()));
+
+        assertThatThrownBy(() -> service.login("ada@example.com", "wrong password"))
+                .isInstanceOf(UnauthorizedException.class)
+                .hasMessage("Incorrect email or password")
+                .satisfies(e -> assertThat(((UnauthorizedException) e).code()).isEqualTo("INVALID_CREDENTIALS"));
+        verify(tokenService, never()).issue(any());
+    }
+
+    @Test
+    void loginWithUnknownEmailGivesTheSameError() {
+        assertThatThrownBy(() -> service.login("nobody@example.com", "correct horse"))
+                .isInstanceOf(UnauthorizedException.class)
+                .hasMessage("Incorrect email or password")
+                .satisfies(e -> assertThat(((UnauthorizedException) e).code()).isEqualTo("INVALID_CREDENTIALS"));
+        verify(tokenService, never()).issue(any());
+    }
+
+    @Test
+    void currentUserReadsTheUserFromTheDatabase() {
+        assertThat(service.currentUser(7L).email()).isEqualTo("ada@example.com");
+    }
+
+    @Test
+    void currentUserForADeletedAccountIsUnauthorized() {
+        assertThatThrownBy(() -> service.currentUser(99L))
+                .isInstanceOf(UnauthorizedException.class)
+                .satisfies(e -> assertThat(((UnauthorizedException) e).code()).isEqualTo("UNAUTHORIZED"));
     }
 }

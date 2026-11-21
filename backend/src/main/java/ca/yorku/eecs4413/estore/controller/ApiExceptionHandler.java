@@ -15,6 +15,7 @@ import ca.yorku.eecs4413.estore.controller.dto.ApiError;
 import ca.yorku.eecs4413.estore.service.BadRequestException;
 import ca.yorku.eecs4413.estore.service.ConflictException;
 import ca.yorku.eecs4413.estore.service.NotFoundException;
+import ca.yorku.eecs4413.estore.service.UnauthorizedException;
 
 /**
  * Turns exceptions from any controller or service into the shared JSON error body, so
@@ -34,6 +35,12 @@ public class ApiExceptionHandler {
     @ExceptionHandler(BadRequestException.class)
     public ResponseEntity<ApiError> badRequest(BadRequestException e) {
         return error(HttpStatus.BAD_REQUEST, e.details().isEmpty() ? "BAD_REQUEST" : "VALIDATION_FAILED", e.getMessage());
+    }
+
+    /** Wrong email or password (INVALID_CREDENTIALS), or not signed in (UNAUTHORIZED). */
+    @ExceptionHandler(UnauthorizedException.class)
+    public ResponseEntity<ApiError> unauthorized(UnauthorizedException e) {
+        return error(HttpStatus.UNAUTHORIZED, e.code(), e.getMessage());
     }
 
     /** The request clashes with saved data, e.g. EMAIL_TAKEN. */
