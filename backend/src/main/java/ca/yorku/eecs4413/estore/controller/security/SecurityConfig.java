@@ -19,9 +19,15 @@ import ca.yorku.eecs4413.estore.service.TokenService;
 import jakarta.servlet.http.HttpServletResponse;
 
 /**
- * Which endpoints need a signed-in user. Everything is locked unless listed as public here,
- * so a new endpoint is protected by default; add public ones (e.g. GET /api/categories)
- * to the permitAll lists.
+ * Which endpoints need a signed-in user, and which need an admin. Everything is locked unless
+ * listed as public here, so a new endpoint is protected by default; add public ones (e.g.
+ * GET /api/categories) to the permitAll lists.
+ *
+ * <ul>
+ * <li>Public: health, register/login/logout, GET catalog, product images.</li>
+ * <li>Admin only: everything under {@code /api/admin} (signed out gets 401, a customer 403).</li>
+ * <li>Everything else: any signed-in user (customer or admin).</li>
+ * </ul>
  *
  * <p>This class is in the controller layer, not {@code config}, because it wires in
  * {@link TokenService} and only controllers may call services ({@code LayeredArchitectureTest}).
@@ -44,6 +50,7 @@ public class SecurityConfig {
                 .logout(AbstractHttpConfigurer::disable)
                 .addFilterBefore(new AuthCookieFilter(tokenService), UsernamePasswordAuthenticationFilter.class)
                 .authorizeHttpRequests(auth -> auth
+                        .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/auth/me").authenticated()
                         .requestMatchers("/api/health", "/api/auth/**", "/images/**", "/error").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/items/**").permitAll()
