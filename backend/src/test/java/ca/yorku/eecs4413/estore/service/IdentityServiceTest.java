@@ -171,12 +171,12 @@ class IdentityServiceTest {
 
     @Test
     void cardBrandComesFromLeadingDigits() {
-        assertThat(IdentityService.cardBrand("4111111111111111")).isEqualTo("VISA");
-        assertThat(IdentityService.cardBrand("5555555555554444")).isEqualTo("MASTERCARD");
-        assertThat(IdentityService.cardBrand("2223003122003222")).isEqualTo("MASTERCARD");
-        assertThat(IdentityService.cardBrand("378282246310005")).isEqualTo("AMEX");
-        assertThat(IdentityService.cardBrand("6011111111111117")).isEqualTo("DISCOVER");
-        assertThat(IdentityService.cardBrand("3056930009020004")).isEqualTo("OTHER");
+        assertThat(CardRules.cardBrand("4111111111111111")).isEqualTo("VISA");
+        assertThat(CardRules.cardBrand("5555555555554444")).isEqualTo("MASTERCARD");
+        assertThat(CardRules.cardBrand("2223003122003222")).isEqualTo("MASTERCARD");
+        assertThat(CardRules.cardBrand("378282246310005")).isEqualTo("AMEX");
+        assertThat(CardRules.cardBrand("6011111111111117")).isEqualTo("DISCOVER");
+        assertThat(CardRules.cardBrand("3056930009020004")).isEqualTo("OTHER");
     }
 
     // ---- login and currentUser ----
