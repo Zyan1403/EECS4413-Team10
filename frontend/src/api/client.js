@@ -11,18 +11,22 @@ const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '/api'
 /**
  * Thrown for any failed request. Matches the backend's error body:
  * { "error": { "code": "NOT_FOUND", "message": "Item 99 not found" } }
+ * Some errors also carry a list saying exactly what was wrong (a field, or a cart line that is
+ * short of stock); it is available as `details`.
  */
 export class ApiError extends Error {
   /**
    * @param {number} status  HTTP status, or 0 if the server could not be reached
    * @param {string} code    machine-readable code from the backend, e.g. "NOT_FOUND"
    * @param {string} message human-readable message, safe to show to the user
+   * @param {any[]} [details] per-field or per-line problems from the backend, or []
    */
-  constructor(status, code, message) {
+  constructor(status, code, message, details = []) {
     super(message)
     this.name = 'ApiError'
     this.status = status
     this.code = code
+    this.details = details
   }
 }
 
@@ -56,6 +60,7 @@ export async function apiRequest(path, { method = 'GET', body, signal } = {}) {
       response.status,
       data?.error?.code ?? `HTTP_${response.status}`,
       data?.error?.message ?? 'Something went wrong. Please try again.',
+      data?.error?.details ?? [],
     )
   }
   return data

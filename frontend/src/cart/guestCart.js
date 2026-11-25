@@ -46,3 +46,26 @@ export function countGuestItems(cart = readGuestCart()) {
 }
 
 export const GUEST_CART_KEY = KEY
+
+/** Most units of one product the backend accepts in a single request. */
+export const MAX_QUANTITY = 99
+
+/** Adds `quantity` to a product's line, creating it if needed (like POST /api/cart/items). */
+export function addToGuestCart(itemId, quantity) {
+  const { items } = readGuestCart()
+  const line = items.find((l) => l.itemId === itemId)
+  if (line) line.quantity = Math.min(line.quantity + quantity, MAX_QUANTITY)
+  else items.push({ itemId, quantity: Math.min(quantity, MAX_QUANTITY) })
+  writeGuestCart(items)
+}
+
+/** Sets a product's quantity (1-99) in the guest cart. */
+export function setGuestQuantity(itemId, quantity) {
+  const { items } = readGuestCart()
+  writeGuestCart(items.map((l) => (l.itemId === itemId ? { ...l, quantity } : l)))
+}
+
+/** Takes a product out of the guest cart. */
+export function removeFromGuestCart(itemId) {
+  writeGuestCart(readGuestCart().items.filter((l) => l.itemId !== itemId))
+}
