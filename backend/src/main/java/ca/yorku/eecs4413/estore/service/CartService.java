@@ -20,8 +20,8 @@ import ca.yorku.eecs4413.estore.model.Item;
  * priced ({@link #priceGuestCart}) or merged at sign-in ({@link #mergeGuestCart}).
  *
  * <p>Prices and stock are always read live from the catalog. Adding or changing a quantity
- * is rejected if it is more than is in stock; checkout checks stock again, because it can
- * drop between adding to the cart and paying.
+ * is rejected if it is more than is in stock; checkout checks stock again with
+ * {@link #checkStockForCheckout}, because it can drop between adding to the cart and paying.
  */
 @Service
 public class CartService {
@@ -55,7 +55,7 @@ public class CartService {
         Item item = activeItem(itemId);
         int inCart = savedQuantity(userId, itemId).orElse(0);
         int wanted = inCart + quantity;
-        checkStock(item, wanted);
+        checkStock(item, wanted, inCart);
         cartDao.setQuantity(userId, itemId, wanted);
         return getCart(userId);
     }
@@ -71,9 +71,46 @@ public class CartService {
         if (savedQuantity(userId, itemId).isEmpty()) {
             throw notInCart(itemId);
         }
-        checkStock(activeItem(itemId), quantity);
+        checkStock(activeItem(itemId), quantity, 0);
         cartDao.setQuantity(userId, itemId, quantity);
         return getCart(userId);
+    }
+
+    /**
+     * Checks the whole saved cart against stock before an order is placed (C29). Checkout (T33)
+     * calls this first; the cart page can call it too, before going to checkout. Unlike
+     * {@link #getCart}, a product that has been hidden is reported, not quietly left out, so
+     * nobody pays for a cart that is missing something they chose.
+     *
+     * <p>Stock can still drop between this check and payment, so placing the order must also
+     * reduce stock with a guarded update ({@code ItemDao.adjustQuantity}) in its transaction.
+     *
+     * @return the cart, when every line can be bought
+     * @throws ConflictException   CART_EMPTY if there is nothing in the cart
+     * @throws OutOfStockException listing every line that asks for more than can be bought
+     */
+    public CartView checkStockForCheckout(long userId) {
+        List<CartItem> saved = cartDao.findByUserId(userId);
+        if (saved.isEmpty()) {
+            throw new ConflictException("CART_EMPTY", "Your cart is empty");
+        }
+        List<CartLine> lines = new ArrayList<>();
+        List<StockProblem> problems = new ArrayList<>();
+        for (CartItem line : saved) {
+            Optional<Item> item = itemDao.findActiveById(line.itemId());
+            if (item.isEmpty()) {
+                String name = itemDao.findById(line.itemId()).map(Item::name).orElse("Item " + line.itemId());
+                problems.add(StockProblem.noLongerSold(line.itemId(), name, line.quantity()));
+            } else if (line.quantity() > item.get().quantity()) {
+                problems.add(StockProblem.tooMany(item.get(), line.quantity()));
+            } else {
+                lines.add(new CartLine(item.get(), line.quantity()));
+            }
+        }
+        if (!problems.isEmpty()) {
+            throw new OutOfStockException(problems);
+        }
+        return new CartView(lines);
     }
 
     /**
@@ -144,14 +181,20 @@ public class CartService {
                 .findFirst();
     }
 
-    private static void checkStock(Item item, int wanted) {
+    /**
+     * Rejects {@code wanted} if it is more than is in stock. When some are already in the cart,
+     * the message says so, since that's why a small "add 1" can fail.
+     */
+    private static void checkStock(Item item, int wanted, int alreadyInCart) {
         if (wanted <= item.quantity()) {
             return;
         }
-        String message = item.quantity() == 0
-                ? item.name() + " is out of stock"
-                : "Only " + item.quantity() + " of " + item.name() + " left in stock";
-        throw new ConflictException("OUT_OF_STOCK", message);
+        StockProblem problem = StockProblem.tooMany(item, wanted);
+        String message = problem.describe();
+        if (alreadyInCart > 0 && item.quantity() > 0) {
+            message += ", and you already have " + alreadyInCart + " in your cart";
+        }
+        throw new OutOfStockException(message, List.of(problem));
     }
 
     private static NotFoundException notInCart(long itemId) {

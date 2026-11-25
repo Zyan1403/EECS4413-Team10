@@ -41,6 +41,16 @@ public class CartController {
         return CartResponse.from(cartService.getCart(me.id()));
     }
 
+    /**
+     * {@code GET /api/cart/check}: can the saved cart be checked out as it is? 200 with the cart
+     * if so; otherwise 409 OUT_OF_STOCK listing every short line in {@code error.details}, or
+     * 409 CART_EMPTY (C29). For the cart page's Checkout button; checkout repeats the check.
+     */
+    @GetMapping("/check")
+    public CartResponse checkCart(@AuthenticationPrincipal SignedInUser me) {
+        return CartResponse.from(cartService.checkStockForCheckout(me.id()));
+    }
+
     /** {@code POST /api/cart/items}: adds a product, or more of one already in the cart (C22). */
     @PostMapping("/items")
     public CartResponse addItem(@AuthenticationPrincipal SignedInUser me,

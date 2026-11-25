@@ -15,6 +15,7 @@ import ca.yorku.eecs4413.estore.controller.dto.ApiError;
 import ca.yorku.eecs4413.estore.service.BadRequestException;
 import ca.yorku.eecs4413.estore.service.ConflictException;
 import ca.yorku.eecs4413.estore.service.NotFoundException;
+import ca.yorku.eecs4413.estore.service.OutOfStockException;
 import ca.yorku.eecs4413.estore.service.UnauthorizedException;
 
 /**
@@ -47,6 +48,16 @@ public class ApiExceptionHandler {
     @ExceptionHandler(ConflictException.class)
     public ResponseEntity<ApiError> conflict(ConflictException e) {
         return error(HttpStatus.CONFLICT, e.code(), e.getMessage());
+    }
+
+    /**
+     * Not enough stock (C29). Same 409 and OUT_OF_STOCK code as other conflicts, plus one
+     * {@code details} entry per short line:
+     * {@code { "itemId": 1, "name": "...", "requested": 5, "available": 3, "discontinued": false }}.
+     */
+    @ExceptionHandler(OutOfStockException.class)
+    public ResponseEntity<ApiError> outOfStock(OutOfStockException e) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(ApiError.of(e.code(), e.getMessage(), e.problems()));
     }
 
     /** The body is missing or is not valid JSON. */

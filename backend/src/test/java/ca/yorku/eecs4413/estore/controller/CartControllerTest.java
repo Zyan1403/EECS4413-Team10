@@ -38,6 +38,8 @@ import ca.yorku.eecs4413.estore.service.CartView;
 import ca.yorku.eecs4413.estore.service.ConflictException;
 import ca.yorku.eecs4413.estore.service.GuestCartLine;
 import ca.yorku.eecs4413.estore.service.NotFoundException;
+import ca.yorku.eecs4413.estore.service.OutOfStockException;
+import ca.yorku.eecs4413.estore.service.StockProblem;
 import ca.yorku.eecs4413.estore.service.TokenService;
 
 import jakarta.servlet.http.Cookie;
@@ -123,7 +125,7 @@ class CartControllerTest {
     @Test
     void addingMoreThanStockIs409() throws Exception {
         when(cartService.addItem(2L, 1L, 5))
-                .thenThrow(new ConflictException("OUT_OF_STOCK", "Only 4 of Stratocaster left in stock"));
+                .thenThrow(new OutOfStockException(List.of(new StockProblem(1L, "Stratocaster", 5, 4, false))));
 
         mvc.perform(post("/api/cart/items").cookie(signedIn()).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"itemId\": 1, \"quantity\": 5}"))
@@ -193,5 +195,51 @@ class CartControllerTest {
         mvc.perform(post("/api/cart/merge").cookie(signedIn()).contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.itemCount").value(2));
+    }
+
+    // ---- GET /api/cart/check (T30) ----
+
+    @Test
+    void checkReturnsTheCartWhenItCanBeCheckedOut() throws Exception {
+        when(cartService.checkStockForCheckout(2L)).thenReturn(TWO_GUITARS);
+
+        mvc.perform(get("/api/cart/check").cookie(signedIn()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(2199.98));
+    }
+
+    @Test
+    void checkListsEveryShortLineInErrorDetails() throws Exception {
+        when(cartService.checkStockForCheckout(2L)).thenThrow(new OutOfStockException(List.of(
+                new StockProblem(1L, "Stratocaster", 6, 4, false),
+                new StockProblem(9L, "Old Keyboard", 1, 0, true))));
+
+        mvc.perform(get("/api/cart/check").cookie(signedIn()))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.error.code").value("OUT_OF_STOCK"))
+                .andExpect(jsonPath("$.error.message").value("Not enough stock for 2 items in your cart: "
+                        + "Only 4 of Stratocaster left in stock; Old Keyboard is no longer available"))
+                .andExpect(jsonPath("$.error.details.length()").value(2))
+                .andExpect(jsonPath("$.error.details[0].itemId").value(1))
+                .andExpect(jsonPath("$.error.details[0].name").value("Stratocaster"))
+                .andExpect(jsonPath("$.error.details[0].requested").value(6))
+                .andExpect(jsonPath("$.error.details[0].available").value(4))
+                .andExpect(jsonPath("$.error.details[0].discontinued").value(false))
+                .andExpect(jsonPath("$.error.details[1].discontinued").value(true));
+    }
+
+    @Test
+    void checkOfEmptyCartIs409CartEmptyWithoutDetails() throws Exception {
+        when(cartService.checkStockForCheckout(2L)).thenThrow(new ConflictException("CART_EMPTY", "Your cart is empty"));
+
+        mvc.perform(get("/api/cart/check").cookie(signedIn()))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.error.code").value("CART_EMPTY"))
+                .andExpect(jsonPath("$.error.details").doesNotExist());
+    }
+
+    @Test
+    void checkNeedsSignIn() throws Exception {
+        mvc.perform(get("/api/cart/check")).andExpect(status().isUnauthorized());
     }
 }

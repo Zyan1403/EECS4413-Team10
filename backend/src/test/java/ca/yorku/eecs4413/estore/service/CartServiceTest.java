@@ -128,10 +128,25 @@ class CartServiceTest {
         savedCart(saved(1L, 3));
 
         assertThatThrownBy(() -> cartService.addItem(USER, 1L, 2))
-                .isInstanceOf(ConflictException.class)
-                .hasMessage("Only 4 of Stratocaster left in stock")
+                .isInstanceOf(OutOfStockException.class)
+                .hasMessage("Only 4 of Stratocaster left in stock, and you already have 3 in your cart")
                 .extracting(e -> ((ConflictException) e).code()).isEqualTo("OUT_OF_STOCK");
         verify(cartDao, never()).setQuantity(anyLong(), anyLong(), anyInt());
+    }
+
+    @Test
+    void stockErrorSaysWhichLineAndHowManyAreLeft() {
+        savedCart(saved(1L, 3));
+
+        assertThatThrownBy(() -> cartService.addItem(USER, 1L, 2))
+                .extracting(e -> ((OutOfStockException) e).problems())
+                .isEqualTo(List.of(new StockProblem(1L, "Stratocaster", 5, 4, false)));
+    }
+
+    @Test
+    void addingTooManyToAnEmptyCartDoesNotMentionTheCart() {
+        assertThatThrownBy(() -> cartService.addItem(USER, 1L, 5))
+                .hasMessage("Only 4 of Stratocaster left in stock");
     }
 
     @Test
@@ -253,5 +268,63 @@ class CartServiceTest {
         cartService.mergeGuestCart(USER, List.of(new GuestCartLine(1L, 2)));
 
         verify(cartDao, never()).setQuantity(anyLong(), anyLong(), anyInt());
+    }
+
+    // --- check before checkout (T30) ---
+
+    @Test
+    void checkoutCheckPassesWhenEveryLineIsInStock() {
+        savedCart(saved(1L, 4), saved(2L, 1));
+
+        CartView cart = cartService.checkStockForCheckout(USER);
+
+        assertThat(cart.lines()).hasSize(2);
+        assertThat(cart.total()).isEqualByComparingTo("4412.46");
+    }
+
+    @Test
+    void checkoutCheckRejectsAnEmptyCart() {
+        assertThatThrownBy(() -> cartService.checkStockForCheckout(USER))
+                .isInstanceOf(ConflictException.class)
+                .hasMessage("Your cart is empty")
+                .extracting(e -> ((ConflictException) e).code()).isEqualTo("CART_EMPTY");
+    }
+
+    @Test
+    void checkoutCheckListsEveryShortLineNotJustTheFirst() {
+        // guitar: 6 wanted, 4 left; picks fine; amp sold out
+        savedCart(saved(1L, 6), saved(2L, 2), saved(3L, 1));
+
+        assertThatThrownBy(() -> cartService.checkStockForCheckout(USER))
+                .isInstanceOf(OutOfStockException.class)
+                .hasMessage("Not enough stock for 2 items in your cart: "
+                        + "Only 4 of Stratocaster left in stock; Blues Junior is out of stock")
+                .extracting(e -> ((OutOfStockException) e).problems())
+                .isEqualTo(List.of(
+                        new StockProblem(1L, "Stratocaster", 6, 4, false),
+                        new StockProblem(3L, "Blues Junior", 1, 0, false)));
+    }
+
+    @Test
+    void checkoutCheckReportsAHiddenProductInsteadOfDroppingIt() {
+        Item hidden = new Item(9L, "KEY-009", "Old Keyboard", "Retired model",
+                new Category(3L, null, "Keys & Pianos", "keys", 3), "Casio", "CT-1", new BigDecimal("199.00"), 5, null);
+        when(itemDao.findById(9L)).thenReturn(Optional.of(hidden));
+        savedCart(saved(1L, 1), saved(9L, 1));
+
+        assertThatThrownBy(() -> cartService.checkStockForCheckout(USER))
+                .isInstanceOf(OutOfStockException.class)
+                .hasMessage("Old Keyboard is no longer available")
+                .extracting(e -> ((OutOfStockException) e).problems())
+                .isEqualTo(List.of(new StockProblem(9L, "Old Keyboard", 1, 0, true)));
+    }
+
+    @Test
+    void checkoutCheckChangesNothing() {
+        savedCart(saved(1L, 6));
+
+        assertThatThrownBy(() -> cartService.checkStockForCheckout(USER)).isInstanceOf(OutOfStockException.class);
+        verify(cartDao, never()).setQuantity(anyLong(), anyLong(), anyInt());
+        verify(cartDao, never()).remove(anyLong(), anyLong());
     }
 }
