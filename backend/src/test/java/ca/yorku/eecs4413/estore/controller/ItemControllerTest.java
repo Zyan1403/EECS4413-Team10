@@ -54,7 +54,7 @@ class ItemControllerTest {
 
     @Test
     void listReturnsAPageOfItemSummaries() throws Exception {
-        when(catalogService.searchItems(null, null, null, null, 0, 20))
+        when(catalogService.searchItems(null, null, null, null, null, 0, 20))
                 .thenReturn(new PageResult<>(List.of(GUITAR), 0, 20, 1));
 
         mvc.perform(get("/api/items"))
@@ -72,12 +72,12 @@ class ItemControllerTest {
 
     @Test
     void filtersAndPagingArePassedToTheService() throws Exception {
-        when(catalogService.searchItems("guitars", "Fender", "Player II", "strat", 1, 5))
+        when(catalogService.searchItems("guitars", "Fender", "Player II", "strat", "price_desc", 1, 5))
                 .thenReturn(new PageResult<>(List.of(), 1, 5, 0));
 
         mvc.perform(get("/api/items")
                         .param("category", "guitars").param("brand", "Fender").param("model", "Player II")
-                        .param("q", "strat").param("page", "1").param("size", "5"))
+                        .param("q", "strat").param("sort", "price_desc").param("page", "1").param("size", "5"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content").isEmpty())
                 .andExpect(jsonPath("$.page").value(1));
@@ -85,7 +85,7 @@ class ItemControllerTest {
 
     @Test
     void serviceRejectionIs400() throws Exception {
-        when(catalogService.searchItems(any(), any(), any(), any(), anyInt(), anyInt()))
+        when(catalogService.searchItems(any(), any(), any(), any(), any(), anyInt(), anyInt()))
                 .thenThrow(new BadRequestException("size: must be between 1 and 100",
                         List.of(new FieldProblem("size", "must be between 1 and 100"))));
 
@@ -95,16 +95,27 @@ class ItemControllerTest {
     }
 
     @Test
+    void unknownSortIs400BadRequest() throws Exception {
+        when(catalogService.searchItems(any(), any(), any(), any(), any(), anyInt(), anyInt()))
+                .thenThrow(new BadRequestException("Unknown sort. Use price_asc, price_desc, name_asc or name_desc"));
+
+        mvc.perform(get("/api/items").param("sort", "rating"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.code").value("BAD_REQUEST"))
+                .andExpect(jsonPath("$.error.message").value("Unknown sort. Use price_asc, price_desc, name_asc or name_desc"));
+    }
+
+    @Test
     void nonNumericPageIs400() throws Exception {
         mvc.perform(get("/api/items").param("page", "two"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error.code").value("BAD_REQUEST"));
-        verify(catalogService, never()).searchItems(any(), any(), any(), any(), anyInt(), anyInt());
+        verify(catalogService, never()).searchItems(any(), any(), any(), any(), any(), anyInt(), anyInt());
     }
 
     @Test
     void catalogStillWorksWithAnExpiredOrForgedCookie() throws Exception {
-        when(catalogService.searchItems(null, null, null, null, 0, 20))
+        when(catalogService.searchItems(null, null, null, null, null, 0, 20))
                 .thenReturn(new PageResult<>(List.of(GUITAR), 0, 20, 1));
 
         mvc.perform(get("/api/items").cookie(new Cookie("AUTH_TOKEN", "not-a-valid-token")))

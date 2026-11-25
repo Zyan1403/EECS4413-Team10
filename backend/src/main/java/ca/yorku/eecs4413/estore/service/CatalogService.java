@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import ca.yorku.eecs4413.estore.dao.ItemDao;
 import ca.yorku.eecs4413.estore.model.Item;
 import ca.yorku.eecs4413.estore.model.ItemSearch;
+import ca.yorku.eecs4413.estore.model.ItemSort;
 
 /** Catalog component: browsing, filtering and searching products, and product details. */
 @Service
@@ -24,17 +25,22 @@ public class CatalogService {
     }
 
     /**
-     * One page of the catalog, filtered (C09, C11–C14, C21). Every filter is optional: null or
-     * blank means "any". Results are ordered by name.
+     * One page of the catalog, filtered and sorted (C09, C11–C17, C21). Every filter is
+     * optional: null or blank means "any".
      *
      * @param category a section's slug, e.g. {@code guitars}, in any case; includes its subcategories
      * @param brand    exact brand, ignoring case
      * @param model    exact model, ignoring case
      * @param query    keywords; each word must appear in the name, description, brand, model
      *                 or category name
-     * @throws BadRequestException if the query is too long or the paging parameters are out of range
+     * @param sort     {@code name_asc} (the default when null or blank), {@code name_desc},
+     *                 {@code price_asc} or {@code price_desc}, in any case
+     * @throws BadRequestException if the sort is unknown, the query is too long or the paging
+     *                             parameters are out of range
      */
-    public PageResult<Item> searchItems(String category, String brand, String model, String query, int page, int size) {
+    public PageResult<Item> searchItems(String category, String brand, String model, String query, String sort,
+            int page, int size) {
+        ItemSort order = parseSort(sort);
         int offset = PageResult.checkParameters(page, size);
         if (query != null && query.length() > MAX_QUERY_LENGTH) {
             throw new BadRequestException("q: must be at most " + MAX_QUERY_LENGTH + " characters",
@@ -43,7 +49,26 @@ public class CatalogService {
         // Slugs are stored in lower case, so ?category=Guitars works too.
         String slug = trimToNull(category) == null ? null : category.trim().toLowerCase(Locale.ROOT);
         ItemSearch search = new ItemSearch(slug, trimToNull(brand), trimToNull(model), keywords(query));
-        return new PageResult<>(itemDao.search(search, size, offset), page, size, itemDao.count(search));
+        return new PageResult<>(itemDao.search(search, order, size, offset), page, size, itemDao.count(search));
+    }
+
+    /**
+     * Reads the {@code sort} parameter.
+     *
+     * @throws BadRequestException (code BAD_REQUEST, as the API contract says) for an unknown value
+     */
+    static ItemSort parseSort(String sort) {
+        if (sort == null || sort.isBlank()) {
+            return ItemSort.NAME_ASC;
+        }
+        return switch (sort.trim().toLowerCase(Locale.ROOT)) {
+            case "name_asc" -> ItemSort.NAME_ASC;
+            case "name_desc" -> ItemSort.NAME_DESC;
+            case "price_asc" -> ItemSort.PRICE_ASC;
+            case "price_desc" -> ItemSort.PRICE_DESC;
+            default -> throw new BadRequestException(
+                    "Unknown sort. Use price_asc, price_desc, name_asc or name_desc");
+        };
     }
 
     /**

@@ -23,14 +23,16 @@ public class ItemController {
     }
 
     /**
-     * {@code GET /api/items}: one page of the catalog, ordered by name (C09, C11–C14, C21).
-     * Every filter is optional and they combine with AND, e.g.
-     * {@code /api/items?category=guitars&brand=Fender&q=strat&page=0&size=20}.
+     * {@code GET /api/items}: one page of the catalog (C09, C11–C17, C21). Every filter is
+     * optional and they combine with AND, e.g.
+     * {@code /api/items?category=guitars&brand=Fender&q=strat&sort=price_asc&page=0&size=20}.
      *
      * @param category a section's slug, e.g. {@code guitars} (the same slugs as the shop floor)
      * @param brand    exact brand, ignoring case
      * @param model    exact model, ignoring case
      * @param q        keywords, each looked for in the name, description, brand, model and category
+     * @param sort     {@code name_asc} (default), {@code name_desc}, {@code price_asc} or
+     *                 {@code price_desc}; anything else is 400
      */
     @GetMapping
     public PageResponse<ItemSummaryResponse> listItems(
@@ -38,9 +40,10 @@ public class ItemController {
             @RequestParam(required = false) String brand,
             @RequestParam(required = false) String model,
             @RequestParam(required = false) String q,
+            @RequestParam(required = false) String sort,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
-        return PageResponse.from(catalogService.searchItems(category, brand, model, q, page, size),
+        return PageResponse.from(catalogService.searchItems(category, brand, model, q, sort, page, size),
                 ItemSummaryResponse::from);
     }
 

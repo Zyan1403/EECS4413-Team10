@@ -7,10 +7,11 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 import ca.yorku.eecs4413.estore.model.ItemSearch;
+import ca.yorku.eecs4413.estore.model.ItemSort;
 
 /**
- * Checks the catalog search's WHERE clause without a database: which conditions are added,
- * and that everything the user typed is a bound parameter, never part of the SQL text.
+ * Checks the catalog search's SQL without a database: which WHERE conditions are added, that
+ * everything the user typed is a bound parameter, and that each sort has a fixed ORDER BY.
  */
 class JdbcItemDaoWhereTest {
 
@@ -51,6 +52,17 @@ class JdbcItemDaoWhereTest {
         // The SQL is the same whatever was typed; the typed text only appears as parameters.
         assertThat(where.sql()).isEqualTo(harmless.sql()).doesNotContain("DROP");
         assertThat(where.params()).contains(attack);
+    }
+
+    @Test
+    void eachSortHasAFixedOrderByEndingWithTheId() {
+        assertThat(JdbcItemDao.orderBy(ItemSort.NAME_ASC)).isEqualTo(" ORDER BY lower(i.name), i.id");
+        assertThat(JdbcItemDao.orderBy(ItemSort.NAME_DESC)).isEqualTo(" ORDER BY lower(i.name) DESC, i.id");
+        assertThat(JdbcItemDao.orderBy(ItemSort.PRICE_ASC)).isEqualTo(" ORDER BY i.price, lower(i.name), i.id");
+        assertThat(JdbcItemDao.orderBy(ItemSort.PRICE_DESC)).isEqualTo(" ORDER BY i.price DESC, lower(i.name), i.id");
+        for (ItemSort sort : ItemSort.values()) {
+            assertThat(JdbcItemDao.orderBy(sort)).endsWith(", i.id");
+        }
     }
 
     @Test

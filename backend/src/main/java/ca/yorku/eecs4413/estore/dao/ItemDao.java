@@ -5,6 +5,7 @@ import java.util.Optional;
 
 import ca.yorku.eecs4413.estore.model.Item;
 import ca.yorku.eecs4413.estore.model.ItemSearch;
+import ca.yorku.eecs4413.estore.model.ItemSort;
 import ca.yorku.eecs4413.estore.model.NewItem;
 
 /** Data access for the {@code items} table. */
@@ -14,10 +15,10 @@ public interface ItemDao {
     List<Item> findAll();
 
     /**
-     * One page of the catalog items matching {@code search}, ordered by name (then id, so pages
-     * never overlap). Hidden items are always left out.
+     * One page of the catalog items matching {@code search}, in the given order. Ties are
+     * broken by name and then id, so pages never overlap. Hidden items are always left out.
      */
-    List<Item> search(ItemSearch search, int limit, int offset);
+    List<Item> search(ItemSearch search, ItemSort sort, int limit, int offset);
 
     /** How many items {@link #search} matches in total, for paging. */
     long count(ItemSearch search);
