@@ -30,21 +30,14 @@ Every product image in `backend/src/main/resources/static/images/` is listed her
 | DRM-003 | Zildjian A Custom Cymbal Pack |  |  |  |  |  |  |
 | DRM-004 | Meinl Headliner Cajon |  |  |  |  |  |  |
 | DRM-005 | Ludwig Supraphonic Snare Drum |  |  |  |  |  |  |
-| WWD-001 | Yamaha YAS-280 Alto Saxophone |  |  |  |  |  |  |
-| WWD-002 | Yamaha YFL-222 Flute |  |  |  |  |  |  |
-| WWD-003 | Buffet Crampon E11 Clarinet |  |  |  |  |  |  |
-| WWD-004 | Jupiter JCL700 Clarinet |  |  |  |  |  |  |
-| WWD-005 | Yamaha YRS-24B Soprano Recorder |  |  |  |  |  |  |
-| BRS-001 | Bach TR300H2 Trumpet |  |  |  |  |  |  |
-| BRS-002 | Yamaha YTR-2330 Trumpet |  |  |  |  |  |  |
-| BRS-003 | Jupiter JTB700 Trombone |  |  |  |  |  |  |
-| BRS-004 | Yamaha YSL-354 Trombone |  |  |  |  |  |  |
-| BRS-005 | Jupiter JHR700 French Horn |  |  |  |  |  |  |
 | AMP-001 | Boss Katana-50 MkII Amplifier |  |  |  |  |  |  |
 | AMP-002 | Fender Blues Junior IV |  |  |  |  |  |  |
-| AMP-003 | Boss DS-1 Distortion Pedal |  |  |  |  |  |  |
-| AMP-004 | Electro-Harmonix Big Muff Pi |  |  |  |  |  |  |
-| AMP-005 | Ibanez TS9 Tube Screamer |  |  |  |  |  |  |
+| AMP-003 | Marshall DSL20HR Amp Head |  |  |  |  |  |  |
+| AMP-004 | Orange PPC112 Speaker Cabinet |  |  |  |  |  |  |
+| AMP-005 | Fender Rumble 40 Bass Combo |  |  |  |  |  |  |
+| PED-001 | Boss DS-1 Distortion Pedal |  |  |  |  |  |  |
+| PED-002 | Electro-Harmonix Big Muff Pi |  |  |  |  |  |  |
+| PED-003 | Ibanez TS9 Tube Screamer |  |  |  |  |  |  |
 | ACC-001 | Ernie Ball Regular Slinky Strings |  |  |  |  |  |  |
 | ACC-002 | Snark SN-5 Clip-On Tuner |  |  |  |  |  |  |
 | ACC-003 | Dunlop Tortex Standard Picks (12-Pack) |  |  |  |  |  |  |
