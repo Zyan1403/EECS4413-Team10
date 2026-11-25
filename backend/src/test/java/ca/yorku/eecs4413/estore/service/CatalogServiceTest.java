@@ -39,17 +39,27 @@ class CatalogServiceTest {
 
     @Test
     void getItemReturnsTheItem() {
-        when(itemDao.findById(1L)).thenReturn(Optional.of(GUITAR));
+        when(itemDao.findActiveById(1L)).thenReturn(Optional.of(GUITAR));
 
         assertThat(catalogService.getItem(1L)).isEqualTo(GUITAR);
     }
 
     @Test
     void getItemThrowsNotFoundForUnknownId() {
-        when(itemDao.findById(99L)).thenReturn(Optional.empty());
+        when(itemDao.findActiveById(99L)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> catalogService.getItem(99L))
                 .isInstanceOf(NotFoundException.class)
                 .hasMessageContaining("99");
+    }
+
+    @Test
+    void getItemThrowsNotFoundForHiddenItem() {
+        // findActiveById is empty for a hidden item even though findById would still find it
+        when(itemDao.findById(2L)).thenReturn(Optional.of(GUITAR));
+        when(itemDao.findActiveById(2L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> catalogService.getItem(2L))
+                .isInstanceOf(NotFoundException.class);
     }
 }
