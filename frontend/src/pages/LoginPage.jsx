@@ -53,7 +53,11 @@ export default function LoginPage() {
   return (
     <section className="auth-card">
       <h1>Sign in</h1>
-      {location.state?.from && <p className="muted">Please sign in to continue.</p>}
+      {location.state?.registered ? (
+        <p role="status">Your account was created. Please sign in.</p>
+      ) : (
+        location.state?.from && <p className="muted">Please sign in to continue.</p>
+      )}
 
       <form onSubmit={handleSubmit} noValidate>
         {formError && (

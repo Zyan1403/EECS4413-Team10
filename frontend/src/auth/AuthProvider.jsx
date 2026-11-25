@@ -28,11 +28,17 @@ export default function AuthProvider({ children }) {
 
   /**
    * Creates the account, then signs in with the same details (register does not sign in).
-   * @throws {ApiError} 409 if the email is already registered, 400 if a field is rejected
+   * @throws {ApiError} 409 if the email is already registered, 400 if a field is rejected. If the
+   *   account was created and only the sign-in after it failed, the error has accountCreated true.
    */
   const register = useCallback(async (details) => {
     await authApi.register(details)
-    setUser(await authApi.login(details.email, details.password))
+    try {
+      setUser(await authApi.login(details.email, details.password))
+    } catch (error) {
+      error.accountCreated = true
+      throw error
+    }
   }, [])
 
   const signOut = useCallback(async () => {

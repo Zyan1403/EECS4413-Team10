@@ -42,7 +42,10 @@ export default function RegisterPage() {
     if (firstName.trim() === '') found.firstName = 'First name is required.'
     if (lastName.trim() === '') found.lastName = 'Last name is required.'
     if (!EMAIL_PATTERN.test(email.trim())) found.email = 'Enter a valid email address.'
-    if (password.length < MIN_PASSWORD_LENGTH) {
+    if (password.length >= MIN_PASSWORD_LENGTH && password.trim() === '') {
+      // Registering would work, but signing in refuses a blank password.
+      found.password = 'The password cannot be only spaces.'
+    } else if (password.length < MIN_PASSWORD_LENGTH) {
       found.password = `Use at least ${MIN_PASSWORD_LENGTH} characters.`
     } else if (password.length > MAX_PASSWORD_LENGTH) {
       found.password = `Use at most ${MAX_PASSWORD_LENGTH} characters.`
@@ -79,6 +82,11 @@ export default function RegisterPage() {
       await register(details)
       navigate(redirectTo, { replace: true })
     } catch (error) {
+      if (error.accountCreated) {
+        // Sending the form again would only say the email is taken.
+        navigate('/login', { replace: true, state: { ...location.state, registered: true } })
+        return
+      }
       const fields = fieldErrorsFrom(error)
       if (error.code === 'EMAIL_TAKEN') {
         setErrors({ email: 'An account with this email already exists.' })
