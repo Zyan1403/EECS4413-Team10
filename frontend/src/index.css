@@ -325,3 +325,91 @@ a {
     max-width: none;
   }
 }
+
+/* Forms (sign in, register, and later the account page) */
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-bottom: 1rem;
+}
+
+.field label {
+  font-weight: 600;
+}
+
+.field input {
+  padding: 0.5rem 0.625rem;
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+
+.field input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.field input[aria-invalid='true'] {
+  border-color: var(--bad);
+}
+
+.field__hint,
+.field__error {
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.field__hint {
+  color: var(--muted);
+}
+
+.field__error {
+  color: var(--bad);
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 0 1rem;
+}
+
+.form-grid__wide {
+  grid-column: 1 / -1;
+}
+
+.alert {
+  padding: 0.625rem 0.75rem;
+  border: 1px solid;
+  border-radius: 4px;
+}
+
+.alert--error {
+  color: var(--bad);
+  border-color: var(--bad);
+}
+
+.auth-card {
+  max-width: 26rem;
+  margin: 2rem auto;
+}
+
+.auth-card--wide {
+  max-width: 40rem;
+}
+
+.panel {
+  margin: 0 0 1.5rem;
+  padding: 1rem 1.25rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.panel legend {
+  padding: 0 0.5rem;
+  font-weight: 700;
+}
