@@ -1,16 +1,17 @@
 package ca.yorku.eecs4413.estore.controller;
 
-import java.util.List;
-
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import ca.yorku.eecs4413.estore.model.Item;
+import ca.yorku.eecs4413.estore.controller.dto.ItemResponse;
+import ca.yorku.eecs4413.estore.controller.dto.ItemSummaryResponse;
+import ca.yorku.eecs4413.estore.controller.dto.PageResponse;
 import ca.yorku.eecs4413.estore.service.CatalogService;
 
-/** Catalog endpoints. Works with or without signing in. */
+/** Catalog endpoints. Public: they work with or without signing in. */
 @RestController
 @RequestMapping("/api/items")
 public class ItemController {
@@ -21,15 +22,31 @@ public class ItemController {
         this.catalogService = catalogService;
     }
 
-    /** {@code GET /api/items}: every item in the catalog. */
+    /**
+     * {@code GET /api/items}: one page of the catalog, ordered by name (C09, C11–C14, C21).
+     * Every filter is optional and they combine with AND, e.g.
+     * {@code /api/items?category=guitars&brand=Fender&q=strat&page=0&size=20}.
+     *
+     * @param category a section's slug, e.g. {@code guitars} (the same slugs as the shop floor)
+     * @param brand    exact brand, ignoring case
+     * @param model    exact model, ignoring case
+     * @param q        keywords, each looked for in the name, description, brand, model and category
+     */
     @GetMapping
-    public List<Item> listItems() {
-        return catalogService.listItems();
+    public PageResponse<ItemSummaryResponse> listItems(
+            @RequestParam(required = false) String category,
+            @RequestParam(required = false) String brand,
+            @RequestParam(required = false) String model,
+            @RequestParam(required = false) String q,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return PageResponse.from(catalogService.searchItems(category, brand, model, q, page, size),
+                ItemSummaryResponse::from);
     }
 
-    /** {@code GET /api/items/{id}}: one product, including the quantity in stock. */
+    /** {@code GET /api/items/{id}}: one product, including the quantity in stock (C18–C20). */
     @GetMapping("/{id}")
-    public Item getItem(@PathVariable long id) {
-        return catalogService.getItem(id);
+    public ItemResponse getItem(@PathVariable long id) {
+        return ItemResponse.from(catalogService.getItem(id));
     }
 }
