@@ -23,7 +23,8 @@ export default function CartPage() {
 
   const [cart, setCart] = useState(null) // null until the first load finishes
   const [loadError, setLoadError] = useState(null)
-  const [busyId, setBusyId] = useState(null) // the line being changed, so it can't be changed twice
+  // One change at a time: each answer is the whole cart, so overlapping ones could arrive out of order.
+  const [busy, setBusy] = useState(false)
   const [lineErrors, setLineErrors] = useState({}) // itemId -> message shown under that line
   const [notice, setNotice] = useState(null) // { message, problems } from the checkout check
   const [checking, setChecking] = useState(false)
@@ -42,7 +43,9 @@ export default function CartPage() {
     if (items.length === 0) return EMPTY_CART
     const priced = await priceGuestCart(items, options)
     const known = new Set(priced.lines.map((line) => line.itemId))
-    if (items.some((line) => !known.has(line.itemId))) writeGuestCart(items.filter((l) => known.has(l.itemId)))
+    const gone = new Set(items.map((line) => line.itemId).filter((id) => !known.has(id)))
+    // Read again: the cart may have changed (another tab) while the backend was answering.
+    if (gone.size > 0) writeGuestCart(readGuestCart().items.filter((line) => !gone.has(line.itemId)))
     return priced
   }, [])
 
@@ -57,22 +60,27 @@ export default function CartPage() {
         show(loaded)
       })
       .catch((error) => {
-        if (error.name !== 'AbortError') setLoadError(error.message)
+        // An aborted load is out of date (e.g. the user just signed in), so its failure doesn't matter.
+        if (!controller.signal.aborted) setLoadError(error.message)
       })
     return () => controller.abort()
   }, [user, authLoading, show, priceGuest])
 
   /** Runs one change to a line, then redraws from the backend's answer. */
   async function change(line, run) {
-    setBusyId(line.itemId)
+    setBusy(true)
     setNotice(null)
     setLineErrors((errors) => ({ ...errors, [line.itemId]: undefined }))
     try {
       show(await run())
     } catch (error) {
       setLineErrors((errors) => ({ ...errors, [line.itemId]: error.message }))
+      if (user && (error.status === 404 || error.status === 409)) {
+        // Stock or the cart changed under us: show what is true now.
+        await loadSavedCart().then(show).catch(() => {})
+      }
     } finally {
-      setBusyId(null)
+      setBusy(false)
     }
   }
 
@@ -91,24 +99,28 @@ export default function CartPage() {
         return
       }
     }
-    change(line, async () => {
+    change(line, () => {
       if (user) return setCartQuantity(line.itemId, quantity)
-      const before = line.quantity
-      setGuestQuantity(line.itemId, quantity)
-      try {
-        return await priceGuest()
-      } catch (error) {
-        setGuestQuantity(line.itemId, before) // pricing failed: keep the cart as it was
-        throw error
-      }
+      return changeGuestCart(() => setGuestQuantity(line.itemId, quantity))
     })
   }
 
+  /** Applies an edit to the browser's cart and prices it, undoing the edit if pricing fails. */
+  async function changeGuestCart(edit) {
+    const before = readGuestCart().items
+    edit()
+    try {
+      return await priceGuest()
+    } catch (error) {
+      writeGuestCart(before) // keep the cart as the page still shows it
+      throw error
+    }
+  }
+
   function remove(line) {
-    change(line, async () => {
+    change(line, () => {
       if (user) return removeCartItem(line.itemId)
-      removeFromGuestCart(line.itemId)
-      return priceGuest()
+      return changeGuestCart(() => removeFromGuestCart(line.itemId))
     })
   }
 
@@ -165,6 +177,21 @@ export default function CartPage() {
                 <li key={problem.itemId}>
                   {problem.name}:{' '}
                   {problem.discontinued ? 'no longer sold' : `you asked for ${problem.requested}, only ${problem.available} left`}
+                  {problem.discontinued && (
+                    // The cart list leaves hidden products out, so this is the only place to remove one.
+                    <>
+                      {' '}
+                      <button
+                        type="button"
+                        className="link-button"
+                        aria-label={`Remove ${problem.name} from the cart`}
+                        disabled={busy}
+                        onClick={() => remove(problem)}
+                      >
+                        Remove
+                      </button>
+                    </>
+                  )}
                 </li>
               ))}
             </ul>
@@ -200,7 +227,7 @@ export default function CartPage() {
               name={line.name}
               quantity={line.quantity}
               available={line.available}
-              disabled={busyId === line.itemId}
+              disabled={busy}
               onChange={(quantity) => setQuantity(line, quantity)}
             />
             <span className="cart-line__total">{formatMoney(line.lineTotal)}</span>
@@ -208,7 +235,7 @@ export default function CartPage() {
               type="button"
               className="link-button"
               aria-label={`Remove ${line.name} from the cart`}
-              disabled={busyId === line.itemId}
+              disabled={busy}
               onClick={() => remove(line)}
             >
               Remove
@@ -237,7 +264,7 @@ export default function CartPage() {
           <button
             type="button"
             className="button button--primary"
-            disabled={short.length > 0 || checking}
+            disabled={short.length > 0 || checking || busy}
             onClick={checkout}
           >
             {checking ? 'Checking…' : 'Checkout'}
