@@ -1,5 +1,6 @@
 package ca.yorku.eecs4413.estore.dao.jdbc;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -7,18 +8,33 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 
 import ca.yorku.eecs4413.estore.dao.ItemDao;
+import ca.yorku.eecs4413.estore.model.Category;
 import ca.yorku.eecs4413.estore.model.Item;
+import ca.yorku.eecs4413.estore.model.ItemSearch;
 import ca.yorku.eecs4413.estore.model.NewItem;
 
 /** {@link ItemDao} implemented with {@link JdbcTemplate} and parameterized SQL. */
 public class JdbcItemDao implements ItemDao {
 
-    private static final String SELECT_ITEM = """
-            SELECT i.id, i.sku, i.name, i.description, c.name AS category, i.brand, i.model,
-                   i.price, i.quantity, i.image_url
+    /** Each item with its category, and the category's parent section (for subcategories). */
+    private static final String FROM_ITEMS = """
             FROM items i
             JOIN categories c ON c.id = i.category_id
+            LEFT JOIN categories parent ON parent.id = c.parent_id
             """;
+
+    private static final String SELECT_ITEM = """
+            SELECT i.id, i.sku, i.name, i.description, i.brand, i.model, i.price, i.quantity, i.image_url,
+                   c.id AS category_id, c.parent_id AS category_parent_id, c.name AS category_name,
+                   c.slug AS category_slug, c.sort_order AS category_sort_order
+            """ + FROM_ITEMS;
+
+    /** The text a keyword is looked for in. {@code model} may be NULL, so it is coalesced. */
+    private static final String SEARCHABLE_TEXT =
+            "(i.name || ' ' || i.description || ' ' || i.brand || ' ' || coalesce(i.model, '') || ' ' || c.name)";
+
+    /** Default catalog order: by name, then id so that paging is stable. */
+    private static final String ORDER_BY_NAME = " ORDER BY i.name, i.id";
 
     private static final String FIND_ALL = SELECT_ITEM + "WHERE i.active ORDER BY i.id";
 
@@ -47,7 +63,12 @@ public class JdbcItemDao implements ItemDao {
             rs.getString("sku"),
             rs.getString("name"),
             rs.getString("description"),
-            rs.getString("category"),
+            new Category(
+                    rs.getLong("category_id"),
+                    Rows.longOrNull(rs, "category_parent_id"),
+                    rs.getString("category_name"),
+                    rs.getString("category_slug"),
+                    rs.getInt("category_sort_order")),
             rs.getString("brand"),
             rs.getString("model"),
             rs.getBigDecimal("price"),
@@ -63,6 +84,57 @@ public class JdbcItemDao implements ItemDao {
     @Override
     public List<Item> findAll() {
         return jdbc.query(FIND_ALL, ITEM_ROW_MAPPER);
+    }
+
+    @Override
+    public List<Item> search(ItemSearch search, int limit, int offset) {
+        Where where = where(search);
+        List<Object> params = new ArrayList<>(where.params());
+        params.add(limit);
+        params.add(offset);
+        return jdbc.query(SELECT_ITEM + where.sql() + ORDER_BY_NAME + " LIMIT ? OFFSET ?",
+                ITEM_ROW_MAPPER, params.toArray());
+    }
+
+    @Override
+    public long count(ItemSearch search) {
+        Where where = where(search);
+        Long total = jdbc.queryForObject("SELECT COUNT(*) " + FROM_ITEMS + where.sql(), Long.class,
+                where.params().toArray());
+        return total;
+    }
+
+    /** A WHERE clause and the values for its {@code ?} placeholders, in order. */
+    record Where(String sql, List<Object> params) {
+    }
+
+    /**
+     * Builds the WHERE clause for a search. The SQL is made only from the fixed fragments below;
+     * every value the user typed goes in {@code params} and is bound to a {@code ?}, so it can
+     * never change the query.
+     */
+    static Where where(ItemSearch search) {
+        StringBuilder sql = new StringBuilder("WHERE i.active");
+        List<Object> params = new ArrayList<>();
+        if (search.categorySlug() != null) {
+            // A section matches its own items and those of its subcategories.
+            sql.append(" AND (c.slug = ? OR parent.slug = ?)");
+            params.add(search.categorySlug());
+            params.add(search.categorySlug());
+        }
+        if (search.brand() != null) {
+            sql.append(" AND lower(i.brand) = lower(?)");
+            params.add(search.brand());
+        }
+        if (search.model() != null) {
+            sql.append(" AND lower(i.model) = lower(?)");
+            params.add(search.model());
+        }
+        for (String keyword : search.keywords()) {
+            sql.append(" AND ").append(SEARCHABLE_TEXT).append(" ILIKE ?");
+            params.add(Rows.containsPattern(keyword));
+        }
+        return new Where(sql.toString(), params);
     }
 
     @Override

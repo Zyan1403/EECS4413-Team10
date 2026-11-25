@@ -1,5 +1,9 @@
 package ca.yorku.eecs4413.estore.controller;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -18,9 +22,13 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import ca.yorku.eecs4413.estore.config.JwtConfig;
 import ca.yorku.eecs4413.estore.controller.security.SecurityConfig;
+import ca.yorku.eecs4413.estore.model.Category;
 import ca.yorku.eecs4413.estore.model.Item;
+import ca.yorku.eecs4413.estore.service.BadRequestException;
 import ca.yorku.eecs4413.estore.service.CatalogService;
+import ca.yorku.eecs4413.estore.service.FieldProblem;
 import ca.yorku.eecs4413.estore.service.NotFoundException;
+import ca.yorku.eecs4413.estore.service.PageResult;
 import ca.yorku.eecs4413.estore.service.TokenService;
 
 import jakarta.servlet.http.Cookie;
@@ -32,8 +40,9 @@ import jakarta.servlet.http.Cookie;
         "app.jwt.ttl=2h", "app.auth.cookie-secure=false" })
 class ItemControllerTest {
 
+    private static final Category GUITARS = new Category(1L, null, "Guitars", "guitars", 1);
     private static final Item GUITAR = new Item(1L, "GTR-001", "Stratocaster", "Solid-body electric guitar",
-            "Guitars", "Fender", "Player II", new BigDecimal("1099.99"), 4, "/images/GTR-001.png");
+            GUITARS, "Fender", "Player II", new BigDecimal("1099.99"), 4, "/images/GTR-001.jpg");
 
     @Autowired
     private MockMvc mvc;
@@ -41,23 +50,79 @@ class ItemControllerTest {
     @MockitoBean
     private CatalogService catalogService;
 
+    // ---- GET /api/items ----
+
     @Test
-    void listItemsReturnsJsonArray() throws Exception {
-        when(catalogService.listItems()).thenReturn(List.of(GUITAR));
+    void listReturnsAPageOfItemSummaries() throws Exception {
+        when(catalogService.searchItems(null, null, null, null, 0, 20))
+                .thenReturn(new PageResult<>(List.of(GUITAR), 0, 20, 1));
 
         mvc.perform(get("/api/items"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].sku").value("GTR-001"))
-                .andExpect(jsonPath("$[0].quantity").value(4));
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.totalPages").value(1))
+                .andExpect(jsonPath("$.content[0].sku").value("GTR-001"))
+                .andExpect(jsonPath("$.content[0].quantity").value(4))
+                .andExpect(jsonPath("$.content[0].price").value(1099.99))
+                .andExpect(jsonPath("$.content[0].category.id").value(1))
+                .andExpect(jsonPath("$.content[0].category.slug").value("guitars"))
+                .andExpect(jsonPath("$.content[0].category.name").value("Guitars"))
+                .andExpect(jsonPath("$.content[0].description").doesNotExist());
     }
 
     @Test
-    void getItemReturnsOneItem() throws Exception {
+    void filtersAndPagingArePassedToTheService() throws Exception {
+        when(catalogService.searchItems("guitars", "Fender", "Player II", "strat", 1, 5))
+                .thenReturn(new PageResult<>(List.of(), 1, 5, 0));
+
+        mvc.perform(get("/api/items")
+                        .param("category", "guitars").param("brand", "Fender").param("model", "Player II")
+                        .param("q", "strat").param("page", "1").param("size", "5"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content").isEmpty())
+                .andExpect(jsonPath("$.page").value(1));
+    }
+
+    @Test
+    void serviceRejectionIs400() throws Exception {
+        when(catalogService.searchItems(any(), any(), any(), any(), anyInt(), anyInt()))
+                .thenThrow(new BadRequestException("size: must be between 1 and 100",
+                        List.of(new FieldProblem("size", "must be between 1 and 100"))));
+
+        mvc.perform(get("/api/items").param("size", "500"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.code").value("VALIDATION_FAILED"));
+    }
+
+    @Test
+    void nonNumericPageIs400() throws Exception {
+        mvc.perform(get("/api/items").param("page", "two"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.code").value("BAD_REQUEST"));
+        verify(catalogService, never()).searchItems(any(), any(), any(), any(), anyInt(), anyInt());
+    }
+
+    @Test
+    void catalogStillWorksWithAnExpiredOrForgedCookie() throws Exception {
+        when(catalogService.searchItems(null, null, null, null, 0, 20))
+                .thenReturn(new PageResult<>(List.of(GUITAR), 0, 20, 1));
+
+        mvc.perform(get("/api/items").cookie(new Cookie("AUTH_TOKEN", "not-a-valid-token")))
+                .andExpect(status().isOk());
+    }
+
+    // ---- GET /api/items/{id} ----
+
+    @Test
+    void getItemReturnsOneItemWithDescriptionAndCategory() throws Exception {
         when(catalogService.getItem(1L)).thenReturn(GUITAR);
 
         mvc.perform(get("/api/items/1"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.name").value("Stratocaster"));
+                .andExpect(jsonPath("$.name").value("Stratocaster"))
+                .andExpect(jsonPath("$.description").value("Solid-body electric guitar"))
+                .andExpect(jsonPath("$.category.slug").value("guitars"))
+                .andExpect(jsonPath("$.quantity").value(4));
     }
 
     @Test
@@ -75,13 +140,5 @@ class ItemControllerTest {
         mvc.perform(get("/api/items/abc"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error.code").value("BAD_REQUEST"));
-    }
-
-    @Test
-    void catalogStillWorksWithAnExpiredOrForgedCookie() throws Exception {
-        when(catalogService.listItems()).thenReturn(List.of(GUITAR));
-
-        mvc.perform(get("/api/items").cookie(new Cookie("AUTH_TOKEN", "not-a-valid-token")))
-                .andExpect(status().isOk());
     }
 }

@@ -4,9 +4,10 @@ import java.math.BigDecimal;
 
 /**
  * A product in the catalog, for example a guitar or an amp. Mirrors one row of the
- * {@code items} table.
+ * {@code items} table, with its category filled in.
  *
- * @param category store section, e.g. "Guitars" or "Amps &amp; Pedals"
+ * @param category the section (or subcategory) it belongs to, e.g. Guitars or Amps
+ * @param model    may be null
  * @param quantity units in stock; shown on the product page
  * @param imageUrl path under {@code /images}, named by SKU
  */
@@ -15,7 +16,7 @@ public record Item(
         String sku,
         String name,
         String description,
-        String category,
+        Category category,
         String brand,
         String model,
         BigDecimal price,
