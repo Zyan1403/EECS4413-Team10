@@ -16,6 +16,8 @@ import ca.yorku.eecs4413.estore.service.BadRequestException;
 import ca.yorku.eecs4413.estore.service.ConflictException;
 import ca.yorku.eecs4413.estore.service.NotFoundException;
 import ca.yorku.eecs4413.estore.service.OutOfStockException;
+import ca.yorku.eecs4413.estore.service.PaymentDeniedException;
+import ca.yorku.eecs4413.estore.service.PaymentUnavailableException;
 import ca.yorku.eecs4413.estore.service.UnauthorizedException;
 
 /**
@@ -58,6 +60,18 @@ public class ApiExceptionHandler {
     @ExceptionHandler(OutOfStockException.class)
     public ResponseEntity<ApiError> outOfStock(OutOfStockException e) {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(ApiError.of(e.code(), e.getMessage(), e.problems()));
+    }
+
+    /** The card was declined at checkout: exactly "Credit Card Authorization Failed." (C43). */
+    @ExceptionHandler(PaymentDeniedException.class)
+    public ResponseEntity<ApiError> paymentDenied(PaymentDeniedException e) {
+        return error(HttpStatus.PAYMENT_REQUIRED, "PAYMENT_DENIED", e.getMessage());
+    }
+
+    /** The payment service is down; the order was not placed. */
+    @ExceptionHandler(PaymentUnavailableException.class)
+    public ResponseEntity<ApiError> paymentUnavailable(PaymentUnavailableException e) {
+        return error(HttpStatus.SERVICE_UNAVAILABLE, "PAYMENT_UNAVAILABLE", e.getMessage());
     }
 
     /** The body is missing or is not valid JSON. */
