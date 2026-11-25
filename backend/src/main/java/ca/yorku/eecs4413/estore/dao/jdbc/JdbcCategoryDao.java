@@ -1,6 +1,8 @@
 package ca.yorku.eecs4413.estore.dao.jdbc;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -22,6 +24,13 @@ public class JdbcCategoryDao implements CategoryDao {
     private static final String FIND_BY_ID = SELECT_CATEGORY + "WHERE id = ?";
 
     private static final String FIND_BY_SLUG = SELECT_CATEGORY + "WHERE slug = ?";
+
+    private static final String COUNT_ACTIVE_ITEMS = """
+            SELECT category_id, COUNT(*) AS item_count
+            FROM items
+            WHERE active
+            GROUP BY category_id
+            """;
 
     private static final RowMapper<Category> CATEGORY_ROW_MAPPER = (rs, rowNum) -> new Category(
             rs.getLong("id"),
@@ -49,5 +58,14 @@ public class JdbcCategoryDao implements CategoryDao {
     @Override
     public Optional<Category> findBySlug(String slug) {
         return jdbc.query(FIND_BY_SLUG, CATEGORY_ROW_MAPPER, slug).stream().findFirst();
+    }
+
+    @Override
+    public Map<Long, Integer> countActiveItems() {
+        Map<Long, Integer> counts = new HashMap<>();
+        jdbc.query(COUNT_ACTIVE_ITEMS, rs -> {
+            counts.put(rs.getLong("category_id"), rs.getInt("item_count"));
+        });
+        return counts;
     }
 }
