@@ -76,13 +76,20 @@ export default function CartPage() {
     }
   }
 
-  function setQuantity(line, quantity) {
-    if (quantity > line.available) {
-      setLineErrors((errors) => ({
-        ...errors,
-        [line.itemId]: `Only ${line.available} in stock.`,
-      }))
-      return
+  function setQuantity(line, requested) {
+    let quantity = requested
+    if (requested > line.available) {
+      // Lowering a line that is over the stock goes straight to what is left. Anything else
+      // over the stock is refused.
+      if (requested < line.quantity && line.available > 0) {
+        quantity = line.available
+      } else {
+        setLineErrors((errors) => ({
+          ...errors,
+          [line.itemId]: `Only ${line.available} in stock.`,
+        }))
+        return
+      }
     }
     change(line, async () => {
       if (user) return setCartQuantity(line.itemId, quantity)
