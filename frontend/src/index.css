@@ -57,15 +57,15 @@ a {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem 1.5rem;
-  padding: 0.75rem 1rem;
+  gap: 0.75rem 1rem;
+  padding: 0.75rem 1.5rem;
   background: var(--surface);
   border-bottom: 1px solid var(--border);
 }
 
 .brand {
   font-weight: 700;
+  font-size: 1.125rem;
   letter-spacing: 0.05em;
   color: var(--text);
   text-decoration: none;
@@ -74,17 +74,61 @@ a {
 .site-header nav {
   display: flex;
   flex-wrap: wrap;
-  gap: 1rem;
+  align-items: center;
+  gap: 0.25rem;
 }
 
-.site-header nav a {
-  color: var(--muted);
+.site-header nav a,
+.link-button {
+  padding: 0.75rem;
+  border-radius: 6px;
+  font-size: 0.875rem;
+  color: var(--text);
   text-decoration: none;
+}
+
+.site-header nav a:hover,
+.link-button:hover {
+  background: var(--border);
 }
 
 .site-header nav a.active {
   color: var(--accent);
   font-weight: 600;
+}
+
+/* A <button> that looks like the links around it (Sign out). */
+.link-button {
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+/* The search box takes the space between the links; on a phone it drops to its own row. */
+.site-search {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+.site-search input {
+  width: 100%;
+  height: 2.75rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font: inherit;
+  font-size: 0.875rem;
+  color: var(--text);
+  background: var(--bg);
+}
+
+.site-header a:focus-visible,
+.link-button:focus-visible,
+.site-search input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .site-main {
