@@ -21,7 +21,7 @@ Built for EECS 4413 (Building E-Commerce Systems), York University, Fall 2026.
 - Customer accounts: view and update customer details and purchase history
 - Inventory: adjust stock, add new products, view inventory history
 
-**Store sections:** Guitars · Basses · Keys & Pianos · Drums & Percussion · Woodwinds · Brass · Amps & Pedals · Accessories
+**Store sections** (the shop floor's six areas): Guitars · Basses · Keys & Pianos · Drums · Amps · Pedals & Accessories
 
 ## Tech stack
 

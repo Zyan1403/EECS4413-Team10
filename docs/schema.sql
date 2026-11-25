@@ -81,7 +81,7 @@ CREATE TABLE categories (
     id          BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     parent_id   BIGINT       REFERENCES categories (id) ON DELETE RESTRICT,
     name        VARCHAR(60)  NOT NULL,
-    slug        VARCHAR(60)  NOT NULL UNIQUE,       -- URL-safe name, e.g. "keys-pianos"
+    slug        VARCHAR(60)  NOT NULL UNIQUE,       -- URL-safe name, e.g. "keys"
     sort_order  INT          NOT NULL DEFAULT 0,    -- display order on the shop floor/menus
     CHECK (parent_id IS NULL OR parent_id <> id)
 );

@@ -5,7 +5,7 @@ package ca.yorku.eecs4413.estore.model;
  * the {@code categories} table.
  *
  * @param parentId  null for a store section, the section's id for a subcategory
- * @param slug      URL-safe name, e.g. "keys-pianos"
+ * @param slug      URL-safe name, e.g. "keys"
  * @param sortOrder display order in menus and on the shop floor
  */
 public record Category(
