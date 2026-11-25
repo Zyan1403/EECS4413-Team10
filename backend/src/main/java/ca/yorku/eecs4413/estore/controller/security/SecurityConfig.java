@@ -24,7 +24,7 @@ import jakarta.servlet.http.HttpServletResponse;
  * GET /api/categories) to the permitAll lists.
  *
  * <ul>
- * <li>Public: health, register/login/logout, GET catalog, product images.</li>
+ * <li>Public: health, register/login/logout, GET catalog, product images, pricing a guest cart.</li>
  * <li>Admin only: everything under {@code /api/admin} (signed out gets 401, a customer 403).</li>
  * <li>Everything else: any signed-in user (customer or admin).</li>
  * </ul>
@@ -54,6 +54,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/auth/me").authenticated()
                         .requestMatchers("/api/health", "/api/auth/**", "/images/**", "/error").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/items/**").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/cart/guest").permitAll()
                         .anyRequest().authenticated())
                 .exceptionHandling(e -> e
                         .authenticationEntryPoint((request, response, ex) -> writeError(response, objectMapper,
