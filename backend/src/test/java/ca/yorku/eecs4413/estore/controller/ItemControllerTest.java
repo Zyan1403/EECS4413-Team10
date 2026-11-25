@@ -57,7 +57,10 @@ class ItemControllerTest {
 
         mvc.perform(get("/api/items/1"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.name").value("Stratocaster"));
+                .andExpect(jsonPath("$.name").value("Stratocaster"))
+                .andExpect(jsonPath("$.brand").value("Fender"))
+                .andExpect(jsonPath("$.price").value(1099.99))
+                .andExpect(jsonPath("$.quantity").value(4));
     }
 
     @Test
