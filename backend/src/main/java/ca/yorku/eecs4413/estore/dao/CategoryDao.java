@@ -1,6 +1,7 @@
 package ca.yorku.eecs4413.estore.dao;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import ca.yorku.eecs4413.estore.model.Category;
@@ -14,4 +15,11 @@ public interface CategoryDao {
     Optional<Category> findById(long id);
 
     Optional<Category> findBySlug(String slug);
+
+    /**
+     * How many catalog items (hidden ones left out) are filed directly under each category, by
+     * category id. Sold-out items count, because they are still listed. A category with no
+     * items is not in the map. Items in a subcategory are counted under the subcategory only.
+     */
+    Map<Long, Integer> countActiveItems();
 }
