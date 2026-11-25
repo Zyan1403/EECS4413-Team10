@@ -21,6 +21,7 @@ import org.junit.jupiter.api.Test;
 import ca.yorku.eecs4413.estore.dao.CartDao;
 import ca.yorku.eecs4413.estore.dao.ItemDao;
 import ca.yorku.eecs4413.estore.model.CartItem;
+import ca.yorku.eecs4413.estore.model.Category;
 import ca.yorku.eecs4413.estore.model.Item;
 
 /** Tests the cart rules with the DAOs mocked, so no database is needed. */
@@ -30,15 +31,15 @@ class CartServiceTest {
 
     /** 4 in stock at 1099.99. */
     private static final Item GUITAR = new Item(1L, "GTR-001", "Stratocaster", "Solid-body electric guitar",
-            "Guitars", "Fender", "Player II", new BigDecimal("1099.99"), 4, "/images/GTR-001.png");
+            new Category(1L, null, "Guitars", "guitars", 1), "Fender", "Player II", new BigDecimal("1099.99"), 4, "/images/GTR-001.png");
 
     /** 10 in stock at 12.50. */
     private static final Item PICKS = new Item(2L, "ACC-001", "Pick pack", "12 medium picks",
-            "Accessories", "Dunlop", "Tortex", new BigDecimal("12.50"), 10, "/images/ACC-001.png");
+            new Category(6L, null, "Pedals & Accessories", "accessories", 6), "Dunlop", "Tortex", new BigDecimal("12.50"), 10, "/images/ACC-001.png");
 
     /** Sold out. */
     private static final Item AMP = new Item(3L, "AMP-001", "Blues Junior", "Tube combo amp",
-            "Amps & Pedals", "Fender", "IV", new BigDecimal("899.00"), 0, "/images/AMP-001.png");
+            new Category(5L, null, "Amps", "amps", 5), "Fender", "IV", new BigDecimal("899.00"), 0, "/images/AMP-001.png");
 
     private CartDao cartDao;
     private ItemDao itemDao;

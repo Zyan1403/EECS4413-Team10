@@ -29,6 +29,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import ca.yorku.eecs4413.estore.config.JwtConfig;
 import ca.yorku.eecs4413.estore.controller.security.SecurityConfig;
+import ca.yorku.eecs4413.estore.model.Category;
 import ca.yorku.eecs4413.estore.model.Item;
 import ca.yorku.eecs4413.estore.model.User;
 import ca.yorku.eecs4413.estore.service.CartLine;
@@ -52,7 +53,7 @@ class CartControllerTest {
             "416-555-0101", "CUSTOMER", null, null);
 
     private static final Item GUITAR = new Item(1L, "GTR-001", "Stratocaster", "Solid-body electric guitar",
-            "Guitars", "Fender", "Player II", new BigDecimal("1099.99"), 4, "/images/GTR-001.png");
+            new Category(1L, null, "Guitars", "guitars", 1), "Fender", "Player II", new BigDecimal("1099.99"), 4, "/images/GTR-001.png");
 
     private static final CartView TWO_GUITARS = new CartView(List.of(new CartLine(GUITAR, 2)));
 
