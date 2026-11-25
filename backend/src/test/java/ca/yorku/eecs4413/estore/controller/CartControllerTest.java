@@ -242,4 +242,13 @@ class CartControllerTest {
     void checkNeedsSignIn() throws Exception {
         mvc.perform(get("/api/cart/check")).andExpect(status().isUnauthorized());
     }
+
+    @Test
+    void aFractionalQuantityIsRefusedNotRoundedDown() throws Exception {
+        mvc.perform(post("/api/cart/items").cookie(signedIn()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"itemId\":1,\"quantity\":1.9}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.code").value("BAD_REQUEST"));
+        verifyNoInteractions(cartService);
+    }
 }
