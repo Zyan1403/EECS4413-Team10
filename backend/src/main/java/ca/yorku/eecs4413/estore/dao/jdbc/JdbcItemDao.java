@@ -40,6 +40,8 @@ public class JdbcItemDao implements ItemDao {
 
     private static final String FIND_BY_ID = SELECT_ITEM + "WHERE i.id = ?";
 
+    private static final String FIND_ACTIVE_BY_ID = SELECT_ITEM + "WHERE i.id = ? AND i.active";
+
     private static final String FIND_BY_SKU = SELECT_ITEM + "WHERE i.sku = ?";
 
     private static final String INSERT = """
@@ -140,6 +142,11 @@ public class JdbcItemDao implements ItemDao {
     @Override
     public Optional<Item> findById(long id) {
         return jdbc.query(FIND_BY_ID, ITEM_ROW_MAPPER, id).stream().findFirst();
+    }
+
+    @Override
+    public Optional<Item> findActiveById(long id) {
+        return jdbc.query(FIND_ACTIVE_BY_ID, ITEM_ROW_MAPPER, id).stream().findFirst();
     }
 
     @Override

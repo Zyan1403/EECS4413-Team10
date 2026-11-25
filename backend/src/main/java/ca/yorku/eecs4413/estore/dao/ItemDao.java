@@ -25,6 +25,9 @@ public interface ItemDao {
     /** The item with this id, hidden or not, or empty if there is none. */
     Optional<Item> findById(long id);
 
+    /** The item with this id if it is shown in the catalog, or empty if it is hidden or missing. */
+    Optional<Item> findActiveById(long id);
+
     /** The item with this SKU, hidden or not, or empty if there is none. */
     Optional<Item> findBySku(String sku);
 

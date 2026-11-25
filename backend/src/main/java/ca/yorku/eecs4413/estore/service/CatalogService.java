@@ -46,9 +46,14 @@ public class CatalogService {
         return new PageResult<>(itemDao.search(search, size, offset), page, size, itemDao.count(search));
     }
 
-    /** @throws NotFoundException if no item has this id */
+    /**
+     * One product for its detail page, including the quantity in stock. Hidden items get the
+     * same 404 as missing ones, so the response does not reveal that they exist.
+     *
+     * @throws NotFoundException if no item has this id, or it is hidden from the catalog
+     */
     public Item getItem(long id) {
-        return itemDao.findById(id)
+        return itemDao.findActiveById(id)
                 .orElseThrow(() -> new NotFoundException("Item " + id + " not found"));
     }
 

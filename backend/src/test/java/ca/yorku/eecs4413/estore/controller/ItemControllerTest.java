@@ -122,6 +122,8 @@ class ItemControllerTest {
                 .andExpect(jsonPath("$.name").value("Stratocaster"))
                 .andExpect(jsonPath("$.description").value("Solid-body electric guitar"))
                 .andExpect(jsonPath("$.category.slug").value("guitars"))
+                .andExpect(jsonPath("$.brand").value("Fender"))
+                .andExpect(jsonPath("$.price").value(1099.99))
                 .andExpect(jsonPath("$.quantity").value(4));
     }
 
