@@ -11,6 +11,7 @@ import ca.yorku.eecs4413.estore.dao.ItemDao;
 import ca.yorku.eecs4413.estore.model.Category;
 import ca.yorku.eecs4413.estore.model.Item;
 import ca.yorku.eecs4413.estore.model.ItemSearch;
+import ca.yorku.eecs4413.estore.model.ItemSort;
 import ca.yorku.eecs4413.estore.model.NewItem;
 
 /** {@link ItemDao} implemented with {@link JdbcTemplate} and parameterized SQL. */
@@ -33,8 +34,6 @@ public class JdbcItemDao implements ItemDao {
     private static final String SEARCHABLE_TEXT =
             "(i.name || ' ' || i.description || ' ' || i.brand || ' ' || coalesce(i.model, '') || ' ' || c.name)";
 
-    /** Default catalog order: by name, then id so that paging is stable. */
-    private static final String ORDER_BY_NAME = " ORDER BY i.name, i.id";
 
     private static final String FIND_ALL = SELECT_ITEM + "WHERE i.active ORDER BY i.id";
 
@@ -89,12 +88,12 @@ public class JdbcItemDao implements ItemDao {
     }
 
     @Override
-    public List<Item> search(ItemSearch search, int limit, int offset) {
+    public List<Item> search(ItemSearch search, ItemSort sort, int limit, int offset) {
         Where where = where(search);
         List<Object> params = new ArrayList<>(where.params());
         params.add(limit);
         params.add(offset);
-        return jdbc.query(SELECT_ITEM + where.sql() + ORDER_BY_NAME + " LIMIT ? OFFSET ?",
+        return jdbc.query(SELECT_ITEM + where.sql() + orderBy(sort) + " LIMIT ? OFFSET ?",
                 ITEM_ROW_MAPPER, params.toArray());
     }
 
@@ -104,6 +103,21 @@ public class JdbcItemDao implements ItemDao {
         Long total = jdbc.queryForObject("SELECT COUNT(*) " + FROM_ITEMS + where.sql(), Long.class,
                 where.params().toArray());
         return total;
+    }
+
+    /**
+     * The fixed ORDER BY clause for each sort: the whitelist that keeps user input out of
+     * {@code ORDER BY} (which can't use a {@code ?} placeholder). Names are compared in lower case
+     * so "Korg minilogue" sorts with the K's whatever the database collation. Every order ends
+     * with the id, so equal prices or names always come back in the same order across pages.
+     */
+    static String orderBy(ItemSort sort) {
+        return switch (sort) {
+            case NAME_ASC -> " ORDER BY lower(i.name), i.id";
+            case NAME_DESC -> " ORDER BY lower(i.name) DESC, i.id";
+            case PRICE_ASC -> " ORDER BY i.price, lower(i.name), i.id";
+            case PRICE_DESC -> " ORDER BY i.price DESC, lower(i.name), i.id";
+        };
     }
 
     /** A WHERE clause and the values for its {@code ?} placeholders, in order. */

@@ -21,6 +21,7 @@ import ca.yorku.eecs4413.estore.dao.ItemDao;
 import ca.yorku.eecs4413.estore.model.Category;
 import ca.yorku.eecs4413.estore.model.Item;
 import ca.yorku.eecs4413.estore.model.ItemSearch;
+import ca.yorku.eecs4413.estore.model.ItemSort;
 
 /** Tests the service on its own by replacing the DAO with a mock, so no database is needed. */
 class CatalogServiceTest {
@@ -40,10 +41,10 @@ class CatalogServiceTest {
 
     /** Runs a search and returns what the service asked the DAO for. */
     private ItemSearch searched(String category, String brand, String model, String q) {
-        when(itemDao.search(any(), anyInt(), anyInt())).thenReturn(List.of(GUITAR));
-        catalogService.searchItems(category, brand, model, q, 0, 20);
+        when(itemDao.search(any(), any(), anyInt(), anyInt())).thenReturn(List.of(GUITAR));
+        catalogService.searchItems(category, brand, model, q, null, 0, 20);
         ArgumentCaptor<ItemSearch> search = ArgumentCaptor.forClass(ItemSearch.class);
-        verify(itemDao).search(search.capture(), anyInt(), anyInt());
+        verify(itemDao).search(search.capture(), any(), anyInt(), anyInt());
         return search.getValue();
     }
 
@@ -74,33 +75,63 @@ class CatalogServiceTest {
 
     @Test
     void returnsThePageWithTotalAndUsesTheOffset() {
-        when(itemDao.search(any(), anyInt(), anyInt())).thenReturn(List.of(GUITAR));
+        when(itemDao.search(any(), any(), anyInt(), anyInt())).thenReturn(List.of(GUITAR));
         when(itemDao.count(any())).thenReturn(33L);
 
-        PageResult<Item> page = catalogService.searchItems(null, null, null, null, 2, 10);
+        PageResult<Item> page = catalogService.searchItems(null, null, null, null, null, 2, 10);
 
         assertThat(page.content()).containsExactly(GUITAR);
         assertThat(page.totalElements()).isEqualTo(33);
         assertThat(page.totalPages()).isEqualTo(4);
-        verify(itemDao).search(ItemSearch.everything(), 10, 20);
+        verify(itemDao).search(ItemSearch.everything(), ItemSort.NAME_ASC, 10, 20);
     }
 
     @Test
     void tooLongQueryIsRejectedBeforeTheDatabase() {
         String longQuery = "a".repeat(CatalogService.MAX_QUERY_LENGTH + 1);
 
-        assertThatThrownBy(() -> catalogService.searchItems(null, null, null, longQuery, 0, 20))
+        assertThatThrownBy(() -> catalogService.searchItems(null, null, null, longQuery, null, 0, 20))
                 .isInstanceOf(BadRequestException.class)
                 .hasMessage("q: must be at most 100 characters");
-        verify(itemDao, never()).search(any(), anyInt(), anyInt());
+        verify(itemDao, never()).search(any(), any(), anyInt(), anyInt());
     }
 
     @Test
     void badPagingIsRejected() {
-        assertThatThrownBy(() -> catalogService.searchItems(null, null, null, null, -1, 20))
+        assertThatThrownBy(() -> catalogService.searchItems(null, null, null, null, null, -1, 20))
                 .isInstanceOf(BadRequestException.class);
-        assertThatThrownBy(() -> catalogService.searchItems(null, null, null, null, 0, 101))
+        assertThatThrownBy(() -> catalogService.searchItems(null, null, null, null, null, 0, 101))
                 .isInstanceOf(BadRequestException.class);
+    }
+
+    @Test
+    void sortValuesMapToTheWhitelistInAnyCase() {
+        assertThat(CatalogService.parseSort(null)).isEqualTo(ItemSort.NAME_ASC);
+        assertThat(CatalogService.parseSort("  ")).isEqualTo(ItemSort.NAME_ASC);
+        assertThat(CatalogService.parseSort("name_asc")).isEqualTo(ItemSort.NAME_ASC);
+        assertThat(CatalogService.parseSort("name_desc")).isEqualTo(ItemSort.NAME_DESC);
+        assertThat(CatalogService.parseSort("price_asc")).isEqualTo(ItemSort.PRICE_ASC);
+        assertThat(CatalogService.parseSort(" PRICE_DESC ")).isEqualTo(ItemSort.PRICE_DESC);
+    }
+
+    @Test
+    void chosenSortIsPassedToTheDao() {
+        when(itemDao.search(any(), any(), anyInt(), anyInt())).thenReturn(List.of());
+
+        catalogService.searchItems(null, null, null, null, "price_desc", 0, 20);
+
+        verify(itemDao).search(ItemSearch.everything(), ItemSort.PRICE_DESC, 20, 0);
+    }
+
+    @Test
+    void unknownSortIsBadRequestBeforeTheDatabase() {
+        for (String bad : new String[] { "price", "id", "name_asc; DROP TABLE items", "rating_desc" }) {
+            assertThatThrownBy(() -> catalogService.searchItems(null, null, null, null, bad, 0, 20))
+                    .isInstanceOf(BadRequestException.class)
+                    .hasMessage("Unknown sort. Use price_asc, price_desc, name_asc or name_desc")
+                    .satisfies(e -> assertThat(((BadRequestException) e).details()).isEmpty());
+        }
+        verify(itemDao, never()).search(any(), any(), anyInt(), anyInt());
     }
 
     @Test
