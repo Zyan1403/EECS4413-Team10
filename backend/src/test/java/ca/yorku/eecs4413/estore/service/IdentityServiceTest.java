@@ -62,7 +62,7 @@ class IdentityServiceTest {
     }
 
     private static NewCustomer ada(AddressDetails shipping, CardDetails card) {
-        return new NewCustomer(" Ada ", "Lovelace", " Ada@Example.COM ", "correct horse", "", shipping, card);
+        return new NewCustomer(" Ada ", "Lovelace", " Ada@Example.COM ", "correct horse", "", shipping, null, card);
     }
 
     @Test
@@ -94,6 +94,25 @@ class IdentityServiceTest {
         assertThat(a.fullName()).isEqualTo("Ada Lovelace");
         assertThat(a.country()).isEqualTo("Canada");
         assertThat(a.postalCode()).isEqualTo("M3J 1P3");
+    }
+
+    @Test
+    void savesBillingAddressAsDefaultNextToShipping() {
+        AddressDetails office = new AddressDetails("Ada L.", "1 Yonge St", "Toronto", "ON", null, "M5E 1W7", null);
+        service.register(new NewCustomer("Ada", "Lovelace", "ada@example.com", "correct horse", null, HOME, office,
+                null));
+
+        ArgumentCaptor<Address> address = ArgumentCaptor.forClass(Address.class);
+        verify(addressDao, org.mockito.Mockito.times(2)).insert(address.capture());
+        Address shipping = address.getAllValues().get(0);
+        Address billing = address.getAllValues().get(1);
+        assertThat(shipping.kind()).isEqualTo("SHIPPING");
+        assertThat(shipping.street()).isEqualTo("4700 Keele St");
+        assertThat(billing.kind()).isEqualTo("BILLING");
+        assertThat(billing.isDefault()).isTrue();
+        assertThat(billing.userId()).isEqualTo(7L);
+        assertThat(billing.fullName()).isEqualTo("Ada L.");
+        assertThat(billing.street()).isEqualTo("1 Yonge St");
     }
 
     @Test
@@ -141,7 +160,7 @@ class IdentityServiceTest {
     @Test
     void passwordOver72BytesIsRejected() {
         // 40 characters, but 80 bytes in UTF-8
-        NewCustomer customer = new NewCustomer("Ada", "Lovelace", "ada@example.com", "é".repeat(40), null, null, null);
+        NewCustomer customer = new NewCustomer("Ada", "Lovelace", "ada@example.com", "é".repeat(40), null, null, null, null);
 
         assertThatThrownBy(() -> service.register(customer))
                 .isInstanceOf(BadRequestException.class)
