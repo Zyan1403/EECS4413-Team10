@@ -8,6 +8,7 @@ import Pagination from '../components/catalog/Pagination.jsx'
 import ProductCard from '../components/catalog/ProductCard.jsx'
 import SectionBar from '../components/catalog/SectionBar.jsx'
 import { findSection } from '../shopfloor/sections.js'
+import '../styles/pixel-theme.css'
 import './CatalogPage.css'
 
 const NO_FACETS = { brands: [], models: [] }
@@ -81,7 +82,7 @@ export default function CatalogPage() {
   const pageHref = (number) => '/catalog' + toSearch(withChanges(params, { page: number }))
 
   return (
-    <section className="catalog">
+    <section className="catalog pixel-theme">
       <header className="catalog-banner">
         <h1>{title(filters, section)}</h1>
         <p>{subtitle(filters, section)}</p>
@@ -119,7 +120,7 @@ function CatalogResults({ result, filters, unknownSection, onRetry, onReset, onC
     return (
       <div role="alert" className="catalog-message">
         <p>{badLink ? `That link has a setting we don't understand. ${error.message}` : `Couldn't load the catalog: ${error.message}`}</p>
-        <button type="button" className="catalog-button" onClick={badLink ? onReset : onRetry}>
+        <button type="button" className="pixel-button" onClick={badLink ? onReset : onRetry}>
           {badLink ? 'Show all products' : 'Try again'}
         </button>
       </div>
@@ -131,7 +132,7 @@ function CatalogResults({ result, filters, unknownSection, onRetry, onReset, onC
     return (
       <div className="catalog-message">
         <p>We don't have a section called “{filters.category}”.</p>
-        <Link className="catalog-button" to="/catalog">
+        <Link className="pixel-button" to="/catalog">
           Browse all products
         </Link>
       </div>
@@ -144,12 +145,12 @@ function CatalogResults({ result, filters, unknownSection, onRetry, onReset, onC
       <div className="catalog-message">
         <p>{pastTheEnd ? 'There is nothing on this page.' : 'Nothing on this shelf matches.'}</p>
         {pastTheEnd ? (
-          <Link className="catalog-button" to={pageHref(1)}>
+          <Link className="pixel-button" to={pageHref(1)}>
             Go to page 1
           </Link>
         ) : (
           hasFilters(filters) && (
-            <button type="button" className="catalog-button" onClick={onClearFilters}>
+            <button type="button" className="pixel-button" onClick={onClearFilters}>
               Clear all
             </button>
           )

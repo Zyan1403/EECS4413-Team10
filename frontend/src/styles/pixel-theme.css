@@ -1,0 +1,80 @@
+/*
+ * The shop-floor look ("Shop floor — home" design), shared by the pixel-styled pages: dark wood
+ * browns, gold trim, cream text, chunky borders with a hard black shadow, and two pixel fonts
+ * (Press Start 2P for titles, Pixelify Sans for text; loaded in index.html).
+ *
+ * Put class "pixel-theme" on a page's root element to use it. The site-wide pixel styling (T62)
+ * can move these variables to :root.
+ *
+ * Note: in Pixelify Sans "fi" reads like an "A" ("Clear filters" looks like "Clear Alters"), so
+ * prefer wording without it on buttons.
+ */
+
+.pixel-theme {
+  --floor-bg: #1d130c; /* page behind the shop floor */
+  --floor-panel: #2b1d14; /* dialog boxes, unselected buttons */
+  --floor-wood: #3b2414; /* header bar */
+  --floor-trim: #6b4428; /* thin borders */
+  --floor-gold: #c9a227; /* thick borders, selected buttons */
+  --floor-gold-light: #ffd54a; /* titles */
+  --floor-text: #f4efe6;
+  --floor-muted: #e0c98f;
+  --floor-red: #7a1f1f; /* footer banner */
+  --floor-shadow: 4px 4px 0 #000;
+  --font-pixel-title: 'Press Start 2P', monospace;
+  --font-pixel: 'Pixelify Sans', system-ui, sans-serif;
+
+  background: var(--floor-bg);
+  color: var(--floor-text);
+  font-family: var(--font-pixel);
+  font-size: 16px;
+}
+
+.pixel-theme img {
+  image-rendering: pixelated;
+}
+
+.pixel-theme :focus-visible {
+  outline: 3px solid var(--floor-gold-light);
+  outline-offset: 2px;
+}
+
+/* The main action button: gold, like the selected section button on the shop floor. */
+.pixel-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 14px;
+  background: var(--floor-gold);
+  color: var(--floor-panel);
+  border: 2px solid #f4d36a;
+  font-family: var(--font-pixel);
+  font-size: 15px;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.pixel-button:hover:not(:disabled) {
+  background: #f4d36a;
+  color: var(--floor-panel);
+}
+
+.pixel-button:disabled {
+  background: var(--floor-trim);
+  border-color: var(--floor-trim);
+  color: var(--floor-muted);
+  cursor: not-allowed;
+}
+
+/* A secondary button: dark with a gold border. */
+.pixel-button--quiet {
+  background: var(--floor-panel);
+  color: var(--floor-text);
+  border-color: var(--floor-gold);
+}
+
+.pixel-button--quiet:hover:not(:disabled) {
+  background: var(--floor-wood);
+  color: var(--floor-text);
+}
