@@ -15,11 +15,13 @@ public record RegisterRequest(
         @NotNull @Size(min = 8, max = 72) String password,
         @Size(max = 20) String phone,
         @Valid AddressInput shippingAddress,
+        @Valid AddressInput billingAddress,
         @Valid CardInput paymentMethod) {
 
     public NewCustomer toNewCustomer() {
         return new NewCustomer(firstName, lastName, email, password, phone,
                 shippingAddress == null ? null : shippingAddress.toDetails(),
+                billingAddress == null ? null : billingAddress.toDetails(),
                 paymentMethod == null ? null : paymentMethod.toDetails());
     }
 

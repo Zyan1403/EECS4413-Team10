@@ -86,8 +86,9 @@ public class IdentityService {
     }
 
     /**
-     * Creates a customer account, plus their default shipping address and card if given, in
-     * one transaction: if any part fails, nothing is saved. Does not sign the customer in.
+     * Creates a customer account, plus their default shipping address, billing address and card
+     * if given, in one transaction: if any part fails, nothing is saved. Does not sign the
+     * customer in.
      *
      * @return the saved user
      * @throws ConflictException   {@code EMAIL_TAKEN} if the email already has an account
@@ -118,9 +119,14 @@ public class IdentityService {
             throw emailTaken();
         }
 
+        String ownName = firstName + " " + lastName;
         if (customer.shippingAddress() != null) {
             addressDao.insert(AddressRules.toDefaultAddress(null, userId, "SHIPPING", customer.shippingAddress(),
-                    firstName + " " + lastName));
+                    ownName));
+        }
+        if (customer.billingAddress() != null) {
+            addressDao.insert(AddressRules.toDefaultAddress(null, userId, "BILLING", customer.billingAddress(),
+                    ownName));
         }
         if (card != null) {
             paymentMethodDao.insert(card.toPaymentMethod(userId));

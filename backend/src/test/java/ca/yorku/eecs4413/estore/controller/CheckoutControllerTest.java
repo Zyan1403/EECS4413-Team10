@@ -9,10 +9,13 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.hamcrest.Matchers.containsString;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 
@@ -21,6 +24,7 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -41,7 +45,12 @@ import ca.yorku.eecs4413.estore.service.CartView;
 import ca.yorku.eecs4413.estore.service.CheckoutDetails;
 import ca.yorku.eecs4413.estore.service.CheckoutPreview;
 import ca.yorku.eecs4413.estore.service.CheckoutService;
+import ca.yorku.eecs4413.estore.service.CheckoutSignUpService;
+import ca.yorku.eecs4413.estore.service.CheckoutSignUpService.CheckoutSignUp;
 import ca.yorku.eecs4413.estore.service.ConflictException;
+import ca.yorku.eecs4413.estore.service.GuestCartLine;
+import ca.yorku.eecs4413.estore.service.NewCustomer;
+import ca.yorku.eecs4413.estore.service.Session;
 import ca.yorku.eecs4413.estore.service.OrderDetails;
 import ca.yorku.eecs4413.estore.service.OrderTotals;
 import ca.yorku.eecs4413.estore.service.OutOfStockException;
@@ -76,6 +85,113 @@ class CheckoutControllerTest {
 
     @MockitoBean
     private CheckoutService checkoutService;
+
+    @MockitoBean
+    private CheckoutSignUpService checkoutSignUpService;
+
+    // ---- POST /api/checkout/register (C31, C32) ----
+
+    private static final User ADA = new User(7L, "ada@example.com", "$2a$10$secret-hash", "Ada", "Lovelace", null,
+            "CUSTOMER", null, null);
+
+    private static final String ADDRESS = """
+            { "street": "4700 Keele St", "city": "Toronto", "province": "ON", "postalCode": "M3J 1P3" }""";
+
+    private static String signUpJson(String shipping, String billing, String items) {
+        return """
+                { "firstName": "Ada", "lastName": "Lovelace", "email": "ada@example.com", "password": "correct horse",
+                  "shippingAddress": %s, "billingAddress": %s, "items": %s }""".formatted(shipping, billing, items);
+    }
+
+    private ResultActions postSignUp(String json) throws Exception {
+        return mvc.perform(post("/api/checkout/register").contentType(MediaType.APPLICATION_JSON).content(json));
+    }
+
+    private void signUpSucceeds() {
+        when(checkoutSignUpService.signUp(any(), any())).thenReturn(new CheckoutSignUp(
+                new Session(ADA, "signed.jwt.token", Duration.ofHours(2)),
+                new CartView(List.of(new CartLine(GUITAR, 2)))));
+    }
+
+    @Test
+    void signUpWorksSignedOutAndReturns201WithCookieUserAndCart() throws Exception {
+        signUpSucceeds();
+
+        postSignUp(signUpJson(ADDRESS, ADDRESS, "[ { \"itemId\": 1, \"quantity\": 2 } ]"))
+                .andExpect(status().isCreated())
+                .andExpect(header().string(HttpHeaders.SET_COOKIE, containsString("AUTH_TOKEN=signed.jwt.token")))
+                .andExpect(header().string(HttpHeaders.SET_COOKIE, containsString("HttpOnly")))
+                .andExpect(jsonPath("$.user.id").value(7))
+                .andExpect(jsonPath("$.user.email").value("ada@example.com"))
+                .andExpect(jsonPath("$.user.passwordHash").doesNotExist())
+                .andExpect(jsonPath("$.cart.lines[0].itemId").value(1))
+                .andExpect(jsonPath("$.cart.lines[0].quantity").value(2))
+                .andExpect(jsonPath("$.cart.itemCount").value(2));
+    }
+
+    @Test
+    void signUpPassesBothAddressesAndTheGuestCartToTheService() throws Exception {
+        signUpSucceeds();
+
+        postSignUp(signUpJson(ADDRESS, ADDRESS.replace("4700 Keele St", "1 Yonge St"),
+                "[ { \"itemId\": 1, \"quantity\": 2 }, { \"itemId\": 3, \"quantity\": 1 } ]"))
+                .andExpect(status().isCreated());
+
+        ArgumentCaptor<NewCustomer> customer = ArgumentCaptor.forClass(NewCustomer.class);
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<List<GuestCartLine>> lines = ArgumentCaptor.forClass(List.class);
+        verify(checkoutSignUpService).signUp(customer.capture(), lines.capture());
+        assertThat(customer.getValue().email()).isEqualTo("ada@example.com");
+        assertThat(customer.getValue().shippingAddress().street()).isEqualTo("4700 Keele St");
+        assertThat(customer.getValue().billingAddress().street()).isEqualTo("1 Yonge St");
+        assertThat(customer.getValue().paymentMethod()).isNull();
+        assertThat(lines.getValue()).containsExactly(new GuestCartLine(1L, 2), new GuestCartLine(3L, 1));
+    }
+
+    @Test
+    void signUpWithoutBillingAddressIs400() throws Exception {
+        postSignUp(signUpJson(ADDRESS, "null", "[]"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.code").value("VALIDATION_FAILED"))
+                .andExpect(jsonPath("$.error.details[0].field").value("billingAddress"));
+        verify(checkoutSignUpService, never()).signUp(any(), any());
+    }
+
+    @Test
+    void signUpWithoutShippingAddressIs400() throws Exception {
+        postSignUp(signUpJson("null", ADDRESS, "[]"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.details[0].field").value("shippingAddress"));
+        verify(checkoutSignUpService, never()).signUp(any(), any());
+    }
+
+    @Test
+    void signUpWithoutItemsListOrWithBadLineIs400() throws Exception {
+        postSignUp(signUpJson(ADDRESS, ADDRESS, "null")).andExpect(status().isBadRequest());
+        postSignUp(signUpJson(ADDRESS, ADDRESS, "[ { \"itemId\": 1, \"quantity\": 0 } ]"))
+                .andExpect(status().isBadRequest());
+        postSignUp(signUpJson(ADDRESS, ADDRESS, "[ { \"itemId\": 1, \"quantity\": 100 } ]"))
+                .andExpect(status().isBadRequest());
+        verify(checkoutSignUpService, never()).signUp(any(), any());
+    }
+
+    @Test
+    void signUpWithShortPasswordIs400() throws Exception {
+        postSignUp(signUpJson(ADDRESS, ADDRESS, "[]").replace("correct horse", "short"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.details[0].field").value("password"));
+    }
+
+    @Test
+    void signUpWithTakenEmailIs409AndSetsNoCookie() throws Exception {
+        when(checkoutSignUpService.signUp(any(), any()))
+                .thenThrow(new ConflictException("EMAIL_TAKEN", "An account with this email already exists"));
+
+        postSignUp(signUpJson(ADDRESS, ADDRESS, "[]"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.error.code").value("EMAIL_TAKEN"))
+                .andExpect(header().doesNotExist(HttpHeaders.SET_COOKIE));
+    }
 
     private ResultActions postCheckout(String json) throws Exception {
         return mvc.perform(post("/api/checkout").cookie(new jakarta.servlet.http.Cookie("AUTH_TOKEN", tokenService.issue(SAM)))
