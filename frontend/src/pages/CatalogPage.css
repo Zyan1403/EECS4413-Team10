@@ -1,43 +1,13 @@
 /*
- * Catalog page, in the look of the shop-floor design ("Shop floor — home"): its dark wood
- * browns, gold trim, cream text, chunky borders with a hard black shadow, and two pixel fonts
- * (Press Start 2P for titles, Pixelify Sans for text; loaded in index.html).
- *
- * The colours are variables on .catalog so the site-wide pixel styling (T62) can move them to
- * :root and reuse them on every page. Everything here is scoped under .catalog.
+ * Catalog page layout. The colours, fonts, focus outline and gold button come from the shared
+ * shop-floor look in styles/pixel-theme.css (the page root has class "pixel-theme").
  */
 
 .catalog {
-  --floor-bg: #1d130c; /* page behind the shop floor */
-  --floor-panel: #2b1d14; /* dialog boxes, unselected buttons */
-  --floor-wood: #3b2414; /* header bar */
-  --floor-trim: #6b4428; /* thin borders */
-  --floor-gold: #c9a227; /* thick borders, selected buttons */
-  --floor-gold-light: #ffd54a; /* titles */
-  --floor-text: #f4efe6;
-  --floor-muted: #e0c98f;
-  --floor-red: #7a1f1f; /* footer banner */
-  --floor-shadow: 4px 4px 0 #000;
-  --font-pixel-title: 'Press Start 2P', monospace;
-  --font-pixel: 'Pixelify Sans', system-ui, sans-serif;
-
   display: flex;
   flex-direction: column;
   gap: 16px;
   padding: 16px;
-  background: var(--floor-bg);
-  color: var(--floor-text);
-  font-family: var(--font-pixel);
-  font-size: 16px;
-}
-
-.catalog img {
-  image-rendering: pixelated;
-}
-
-.catalog :focus-visible {
-  outline: 3px solid var(--floor-gold-light);
-  outline-offset: 2px;
 }
 
 /* ---- Banner: the shop floor's tooltip box ---- */
@@ -137,8 +107,7 @@
 }
 
 .catalog-chip,
-.catalog-link-button,
-.catalog-button {
+.catalog-link-button {
   min-height: 44px;
   padding: 0 12px;
   font-family: var(--font-pixel);
@@ -157,15 +126,6 @@
   color: var(--floor-gold-light);
   border: none;
   text-decoration: underline;
-}
-
-.catalog-button {
-  display: inline-flex;
-  align-items: center;
-  background: var(--floor-gold);
-  color: var(--floor-panel);
-  border: 2px solid #f4d36a;
-  text-decoration: none;
 }
 
 /* ---- Messages: loading, empty, errors ---- */
