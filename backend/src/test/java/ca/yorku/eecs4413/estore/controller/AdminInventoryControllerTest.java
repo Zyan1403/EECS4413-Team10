@@ -160,6 +160,25 @@ class AdminInventoryControllerTest {
         verify(inventoryService, never()).adjustStock(anyLong(), anyInt(), any(), anyLong());
     }
 
+    /** A change this large would overflow the INTEGER stock column and come back as a 500. */
+    @Test
+    void adjustStockOverOneMillionIs400() throws Exception {
+        for (String change : new String[] { "1000001", "-1000001", "2147483647", "-2147483648" }) {
+            postJson("/api/admin/items/42/stock", ADMIN, "{ \"change\": " + change + " }")
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.error.code").value("VALIDATION_FAILED"))
+                    .andExpect(jsonPath("$.error.details[0].field").value("change"));
+        }
+        verify(inventoryService, never()).adjustStock(anyLong(), anyInt(), any(), anyLong());
+    }
+
+    @Test
+    void adjustStockAtTheLimitIsAccepted() throws Exception {
+        when(inventoryService.adjustStock(anyLong(), anyInt(), any(), anyLong())).thenReturn(TELE);
+        postJson("/api/admin/items/42/stock", ADMIN, "{ \"change\": 1000000 }").andExpect(status().isOk());
+        verify(inventoryService).adjustStock(42L, 1_000_000, null, 1L);
+    }
+
     @Test
     void adjustStockBelowZeroIs400() throws Exception {
         when(inventoryService.adjustStock(42L, -100, null, 1L))
