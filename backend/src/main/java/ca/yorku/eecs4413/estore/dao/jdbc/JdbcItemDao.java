@@ -120,6 +120,21 @@ public class JdbcItemDao implements ItemDao {
         };
     }
 
+    @Override
+    public List<String> findBrands(ItemSearch search) {
+        Where where = where(search);
+        return jdbc.queryForList("SELECT i.brand " + FROM_ITEMS + where.sql()
+                + " GROUP BY i.brand ORDER BY lower(i.brand), i.brand", String.class, where.params().toArray());
+    }
+
+    @Override
+    public List<String> findModels(ItemSearch search) {
+        Where where = where(search);
+        return jdbc.queryForList("SELECT i.model " + FROM_ITEMS + where.sql()
+                + " AND i.model IS NOT NULL GROUP BY i.model ORDER BY lower(i.model), i.model", String.class,
+                where.params().toArray());
+    }
+
     /** A WHERE clause and the values for its {@code ?} placeholders, in order. */
     record Where(String sql, List<Object> params) {
     }

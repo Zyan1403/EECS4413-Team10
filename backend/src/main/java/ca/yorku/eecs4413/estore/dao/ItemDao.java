@@ -23,6 +23,18 @@ public interface ItemDao {
     /** How many items {@link #search} matches in total, for paging. */
     long count(ItemSearch search);
 
+    /**
+     * The distinct brands of the catalog items matching {@code search}, in alphabetical order
+     * (ignoring case). Used for the brand menu, so usually only the category is set.
+     */
+    List<String> findBrands(ItemSearch search);
+
+    /**
+     * The distinct models of the catalog items matching {@code search}, in alphabetical order
+     * (ignoring case). Items without a model are left out.
+     */
+    List<String> findModels(ItemSearch search);
+
     /** The item with this id, hidden or not, or empty if there is none. */
     Optional<Item> findById(long id);
 

@@ -24,6 +24,7 @@ import ca.yorku.eecs4413.estore.config.JwtConfig;
 import ca.yorku.eecs4413.estore.controller.security.SecurityConfig;
 import ca.yorku.eecs4413.estore.model.Category;
 import ca.yorku.eecs4413.estore.model.Item;
+import ca.yorku.eecs4413.estore.model.ItemFacets;
 import ca.yorku.eecs4413.estore.service.BadRequestException;
 import ca.yorku.eecs4413.estore.service.CatalogService;
 import ca.yorku.eecs4413.estore.service.FieldProblem;
@@ -120,6 +121,29 @@ class ItemControllerTest {
 
         mvc.perform(get("/api/items").cookie(new Cookie("AUTH_TOKEN", "not-a-valid-token")))
                 .andExpect(status().isOk());
+    }
+
+    // ---- GET /api/items/facets ----
+
+    @Test
+    void facetsReturnBrandsAndModelsInTheContractShape() throws Exception {
+        when(catalogService.facets("amps", "Fender"))
+                .thenReturn(new ItemFacets(List.of("Fender", "Orange"), List.of("Blues Junior IV", "Rumble 40")));
+
+        mvc.perform(get("/api/items/facets").param("category", "amps").param("brand", "Fender"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.brands[0]").value("Fender"))
+                .andExpect(jsonPath("$.brands[1]").value("Orange"))
+                .andExpect(jsonPath("$.models[1]").value("Rumble 40"));
+    }
+
+    @Test
+    void facetsWorkLoggedOutWithNoParameters() throws Exception {
+        when(catalogService.facets(null, null)).thenReturn(new ItemFacets(List.of("Boss"), List.of("DS-1")));
+
+        mvc.perform(get("/api/items/facets"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.brands[0]").value("Boss"));
     }
 
     // ---- GET /api/items/{id} ----

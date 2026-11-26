@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 
 import ca.yorku.eecs4413.estore.dao.ItemDao;
 import ca.yorku.eecs4413.estore.model.Item;
+import ca.yorku.eecs4413.estore.model.ItemFacets;
 import ca.yorku.eecs4413.estore.model.ItemSearch;
 import ca.yorku.eecs4413.estore.model.ItemSort;
 
@@ -46,9 +47,7 @@ public class CatalogService {
             throw new BadRequestException("q: must be at most " + MAX_QUERY_LENGTH + " characters",
                     List.of(new FieldProblem("q", "must be at most " + MAX_QUERY_LENGTH + " characters")));
         }
-        // Slugs are stored in lower case, so ?category=Guitars works too.
-        String slug = trimToNull(category) == null ? null : category.trim().toLowerCase(Locale.ROOT);
-        ItemSearch search = new ItemSearch(slug, trimToNull(brand), trimToNull(model), keywords(query));
+        ItemSearch search = new ItemSearch(slug(category), trimToNull(brand), trimToNull(model), keywords(query));
         return new PageResult<>(itemDao.search(search, order, size, offset), page, size, itemDao.count(search));
     }
 
@@ -80,6 +79,24 @@ public class CatalogService {
     public Item getItem(long id) {
         return itemDao.findActiveById(id)
                 .orElseThrow(() -> new NotFoundException("Item " + id + " not found"));
+    }
+
+    /**
+     * The options for the filter menus (C12, C13). Brands are those in the category; models are
+     * those in the category and, if one is chosen, the brand, so the model menu only offers
+     * models that will match. Both are optional: null or blank means "any".
+     */
+    public ItemFacets facets(String category, String brand) {
+        String slug = slug(category);
+        List<String> brands = itemDao.findBrands(new ItemSearch(slug, null, null, List.of()));
+        List<String> models = itemDao.findModels(new ItemSearch(slug, trimToNull(brand), null, List.of()));
+        return new ItemFacets(brands, models);
+    }
+
+    /** A category slug in lower case, as stored, so {@code ?category=Guitars} works too; null if blank. */
+    private static String slug(String category) {
+        String trimmed = trimToNull(category);
+        return trimmed == null ? null : trimmed.toLowerCase(Locale.ROOT);
     }
 
     /** {@code "  fender   bass "} becomes {@code ["fender", "bass"]}; null or blank gives no words. */
