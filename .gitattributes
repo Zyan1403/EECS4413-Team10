@@ -1,0 +1,14 @@
+# Line endings for scripts, in every folder of the repo.
+#
+# Git on Windows converts text files to Windows line endings (CRLF) by default. Shell
+# scripts run inside Linux containers then fail ("./mvnw: not found"), because the first
+# line becomes "#!/bin/sh\r". These rules keep scripts correct on every machine, and they
+# apply to any folder, so a new service or script is covered without its own file.
+
+# Shell scripts and the Maven wrapper: always Unix line endings (LF)
+*.sh  text eol=lf
+mvnw  text eol=lf
+
+# Windows scripts: always Windows line endings (CRLF)
+*.cmd text eol=crlf
+*.bat text eol=crlf
