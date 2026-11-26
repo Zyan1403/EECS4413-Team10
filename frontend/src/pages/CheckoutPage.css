@@ -1,0 +1,104 @@
+/* Checkout page (CheckoutPage.jsx) and the order summary it shows. Plain styles like the cart and
+   sign-in pages; the site-wide pixel styling is T62. */
+
+.checkout {
+  max-width: 64rem;
+  margin: 0 auto;
+}
+
+/* The form on the left, the order summary on the right; stacked on narrow screens. */
+.checkout__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(16rem, 1fr);
+  gap: 2rem;
+  align-items: start;
+}
+
+.checkout__sign-in h2 {
+  margin-top: 0;
+}
+
+.checkout .alert ul,
+.checkout .alert p {
+  margin: 0.25rem 0;
+}
+
+.checkout .alert {
+  margin-bottom: 1rem;
+}
+
+/* A radio button or checkbox with its label, e.g. "Ship to my saved address". */
+.choice {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+  margin-bottom: 0.5rem;
+  cursor: pointer;
+}
+
+.choice input {
+  margin-top: 0.3rem;
+}
+
+.choice__detail {
+  display: block;
+  color: var(--muted);
+}
+
+.choice__fields {
+  margin-top: 1rem;
+}
+
+.order-summary {
+  padding: 1rem 1.25rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.order-summary h2 {
+  margin-top: 0;
+  font-size: 1.125rem;
+}
+
+.order-summary__lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.order-summary__lines li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.375rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.order-summary__totals {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.25rem 1rem;
+  margin: 0.5rem 0 0;
+}
+
+.order-summary__totals dd {
+  margin: 0;
+  text-align: right;
+}
+
+.order-summary__total {
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+@media (max-width: 48rem) {
+  .checkout__layout {
+    grid-template-columns: 1fr;
+  }
+
+  /* On a phone the summary comes first, so the shopper sees what they are paying for. */
+  .order-summary {
+    order: -1;
+  }
+}

@@ -12,9 +12,12 @@ export function isCardEmpty(card) {
  * mistakes are caught before sending; the backend still checks everything.
  *
  * @param {Date} [today] injectable for tests
+ * @param {{ required?: boolean, requireCvv?: boolean }} [options]
+ *   required: a blank card is an error too; requireCvv: the CVV must be given (paying with a
+ *   typed card at checkout needs it, saving one does not)
  */
-export function validateCard(card, today = new Date()) {
-  if (isCardEmpty(card)) return {}
+export function validateCard(card, today = new Date(), { required = false, requireCvv = false } = {}) {
+  if (!required && isCardEmpty(card)) return {}
   const errors = {}
   if (card.cardHolder.trim() === '') errors.cardHolder = 'Name on the card is required.'
   if (!/^\d( ?\d){12,18}$/.test(card.cardNumber.trim())) errors.cardNumber = 'Enter 13 to 19 digits.'
@@ -31,7 +34,13 @@ export function validateCard(card, today = new Date()) {
     }
   }
   if (card.cvv.trim() !== '' && !/^\d{3,4}$/.test(card.cvv.trim())) errors.cvv = 'Enter 3 or 4 digits.'
+  else if (requireCvv && card.cvv.trim() === '') errors.cvv = 'Enter the 3 or 4 digits on the back of the card.'
   return errors
+}
+
+/** A saved card on one line, without its number: "Visa ending in 4242, expires 08/29". */
+export function formatCard(card) {
+  return `${card.cardBrand} ending in ${card.last4}, expires ${card.expiry}`
 }
 
 /** The card as the backend wants it: trimmed, with a blank CVV left out. */

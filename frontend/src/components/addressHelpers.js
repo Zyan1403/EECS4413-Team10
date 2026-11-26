@@ -17,14 +17,25 @@ export function isAddressEmpty(address) {
   return Object.values(address).every((value) => value.trim() === '')
 }
 
-/** Returns { fieldName: message } for a half-filled address, or {} when it is fine. */
-export function validateAddress(address) {
-  if (isAddressEmpty(address)) return {}
+/**
+ * Returns { fieldName: message } for a half-filled address, or {} when it is fine.
+ *
+ * @param {{ required?: boolean }} [options] required: a blank address is an error too
+ *   (checkout needs one); otherwise a blank address is fine and simply left out
+ */
+export function validateAddress(address, { required = false } = {}) {
+  if (!required && isAddressEmpty(address)) return {}
   const errors = {}
   for (const [key, label] of REQUIRED) {
     if (address[key].trim() === '') errors[key] = `${label} is required.`
   }
   return errors
+}
+
+/** A saved address on one line: "4700 Keele St, Toronto, ON M3J 1P3, Canada". */
+export function formatAddress(address) {
+  const place = [address.province, address.postalCode].filter(Boolean).join(' ')
+  return [address.street, address.city, place, address.country].filter(Boolean).join(', ')
 }
 
 /** The address as the backend wants it: trimmed, with blank optional fields left out. */
