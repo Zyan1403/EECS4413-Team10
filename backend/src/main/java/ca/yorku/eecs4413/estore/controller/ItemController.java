@@ -6,6 +6,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import ca.yorku.eecs4413.estore.controller.dto.FacetsResponse;
 import ca.yorku.eecs4413.estore.controller.dto.ItemResponse;
 import ca.yorku.eecs4413.estore.controller.dto.ItemSummaryResponse;
 import ca.yorku.eecs4413.estore.controller.dto.PageResponse;
@@ -45,6 +46,17 @@ public class ItemController {
             @RequestParam(defaultValue = "20") int size) {
         return PageResponse.from(catalogService.searchItems(category, brand, model, q, sort, page, size),
                 ItemSummaryResponse::from);
+    }
+
+    /**
+     * {@code GET /api/items/facets?category=guitars&brand=Fender}: the brands and models to offer
+     * in the catalog's filter menus. Brands follow the category; models follow the category and
+     * brand. Both parameters are optional.
+     */
+    @GetMapping("/facets")
+    public FacetsResponse facets(@RequestParam(required = false) String category,
+            @RequestParam(required = false) String brand) {
+        return FacetsResponse.from(catalogService.facets(category, brand));
     }
 
     /** {@code GET /api/items/{id}}: one product, including the quantity in stock (C18–C20). */

@@ -20,6 +20,7 @@ import org.mockito.ArgumentCaptor;
 import ca.yorku.eecs4413.estore.dao.ItemDao;
 import ca.yorku.eecs4413.estore.model.Category;
 import ca.yorku.eecs4413.estore.model.Item;
+import ca.yorku.eecs4413.estore.model.ItemFacets;
 import ca.yorku.eecs4413.estore.model.ItemSearch;
 import ca.yorku.eecs4413.estore.model.ItemSort;
 
@@ -132,6 +133,30 @@ class CatalogServiceTest {
                     .satisfies(e -> assertThat(((BadRequestException) e).details()).isEmpty());
         }
         verify(itemDao, never()).search(any(), any(), anyInt(), anyInt());
+    }
+
+    @Test
+    void facetsAskForBrandsByCategoryAndModelsByCategoryAndBrand() {
+        when(itemDao.findBrands(any())).thenReturn(List.of("Fender", "Orange"));
+        when(itemDao.findModels(any())).thenReturn(List.of("Blues Junior IV", "Rumble 40"));
+
+        ItemFacets facets = catalogService.facets(" AMPS ", " Fender ");
+
+        assertThat(facets.brands()).containsExactly("Fender", "Orange");
+        assertThat(facets.models()).containsExactly("Blues Junior IV", "Rumble 40");
+        verify(itemDao).findBrands(new ItemSearch("amps", null, null, List.of()));
+        verify(itemDao).findModels(new ItemSearch("amps", "Fender", null, List.of()));
+    }
+
+    @Test
+    void facetsWithoutFiltersCoverTheWholeCatalog() {
+        when(itemDao.findBrands(any())).thenReturn(List.of());
+        when(itemDao.findModels(any())).thenReturn(List.of());
+
+        catalogService.facets(null, "  ");
+
+        verify(itemDao).findBrands(ItemSearch.everything());
+        verify(itemDao).findModels(ItemSearch.everything());
     }
 
     @Test
