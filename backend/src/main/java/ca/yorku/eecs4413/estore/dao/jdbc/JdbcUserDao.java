@@ -28,11 +28,12 @@ public class JdbcUserDao implements UserDao {
     private static final String FIND_BY_EMAIL = SELECT_USER + "WHERE lower(email) = lower(?)";
 
     private static final String SEARCH = SELECT_USER
-            + "WHERE (first_name || ' ' || last_name || ' ' || email) ILIKE ? ORDER BY id LIMIT ? OFFSET ?";
+            + "WHERE role = 'CUSTOMER' AND (first_name || ' ' || last_name || ' ' || email) ILIKE ? "
+            + "ORDER BY id LIMIT ? OFFSET ?";
 
     private static final String COUNT = """
             SELECT COUNT(*) FROM users
-            WHERE (first_name || ' ' || last_name || ' ' || email) ILIKE ?
+            WHERE role = 'CUSTOMER' AND (first_name || ' ' || last_name || ' ' || email) ILIKE ?
             """;
 
     private static final String UPDATE_PROFILE = """

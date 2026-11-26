@@ -23,12 +23,12 @@ public interface UserDao {
     Optional<User> findByEmail(String email);
 
     /**
-     * Customers and admins whose name or email contains {@code query} (ignoring case),
-     * ordered by id. A null or blank query matches everyone.
+     * Customers (role {@code CUSTOMER}; admins are left out) whose name or email contains
+     * {@code query} (ignoring case), ordered by id. A null or blank query matches every customer.
      */
     List<User> search(String query, int limit, int offset);
 
-    /** How many users {@link #search} matches, for paging. */
+    /** How many customers {@link #search} matches, for paging. */
     long count(String query);
 
     /** Changes the name and phone. Returns false if there is no such user. */
