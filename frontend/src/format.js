@@ -4,3 +4,10 @@ const money = new Intl.NumberFormat('en-CA', { style: 'currency', currency: 'CAD
 export function formatMoney(amount) {
   return money.format(amount)
 }
+
+const dateTime = new Intl.DateTimeFormat('en-CA', { dateStyle: 'long', timeStyle: 'short' })
+
+/** "2026-11-27T15:04:05Z" -> "November 27, 2026 at 10:04 a.m." in the browser's time zone. */
+export function formatDateTime(isoString) {
+  return dateTime.format(new Date(isoString))
+}

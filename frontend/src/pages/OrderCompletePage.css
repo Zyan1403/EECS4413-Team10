@@ -1,0 +1,37 @@
+/* Order summary after an approved payment (OrderCompletePage.jsx). Plain styles like checkout;
+   the site-wide pixel styling is T62. The lines and totals are styled in OrderSummary.css. */
+
+.order-complete {
+  max-width: 64rem;
+  margin: 0 auto;
+}
+
+/* The items and totals on the left, shipping and payment on the right; stacked on narrow screens. */
+.order-complete__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(16rem, 1fr);
+  gap: 2rem;
+  align-items: start;
+}
+
+.order-complete__details h2 {
+  margin-top: 0;
+  font-size: 1.125rem;
+}
+
+.order-complete__details p {
+  margin: 0;
+}
+
+.order-complete__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+
+@media (max-width: 48rem) {
+  .order-complete__layout {
+    grid-template-columns: 1fr;
+  }
+}
