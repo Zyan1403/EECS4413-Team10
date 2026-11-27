@@ -11,7 +11,12 @@ import OrderCompletePage from './pages/OrderCompletePage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
 import RegisterPage from './pages/RegisterPage.jsx'
 import AccountPage from './pages/AccountPage.jsx'
+import RequireAdmin from './auth/RequireAdmin.jsx'
 import AdminPage from './pages/AdminPage.jsx'
+import SalesHistoryPage from './pages/admin/SalesHistoryPage.jsx'
+import CustomersPage from './pages/admin/CustomersPage.jsx'
+import CustomerDetailPage from './pages/admin/CustomerDetailPage.jsx'
+import InventoryPage from './pages/admin/InventoryPage.jsx'
 import NotFoundPage from './pages/NotFoundPage.jsx'
 
 /**
@@ -47,7 +52,20 @@ export const router = createBrowserRouter([
           </RequireAuth>
         ),
       },
-      { path: 'admin', element: <AdminPage /> },
+      {
+        path: 'admin',
+        element: (
+          <RequireAdmin>
+            <AdminPage />
+          </RequireAdmin>
+        ),
+        children: [
+          { index: true, element: <SalesHistoryPage /> },
+          { path: 'customers', element: <CustomersPage /> },
+          { path: 'customers/:id', element: <CustomerDetailPage /> },
+          { path: 'inventory', element: <InventoryPage /> },
+        ],
+      },
       { path: '*', element: <NotFoundPage /> },
     ],
   },
