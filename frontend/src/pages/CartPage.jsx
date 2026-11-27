@@ -229,6 +229,7 @@ export default function CartPage() {
               available={line.available}
               disabled={busy}
               onChange={(quantity) => setQuantity(line, quantity)}
+              onInvalid={(message) => setLineErrors((errors) => ({ ...errors, [line.itemId]: message }))}
             />
             <span className="cart-line__total">{formatMoney(line.lineTotal)}</span>
             <button

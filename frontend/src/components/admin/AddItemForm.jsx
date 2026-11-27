@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { addItem } from '../../api/admin.js'
-import { fieldErrorsFrom } from '../../formErrors.js'
+import { useFormValidation } from '../../forms/useFormValidation.js'
 import Field from '../Field.jsx'
+import FormSummary from '../FormSummary.jsx'
 
 const EMPTY = {
   sku: '',
@@ -15,9 +16,39 @@ const EMPTY = {
   imageUrl: '',
 }
 
+/** Longest value the backend accepts for each text field (NewItemRequest). */
+const MAX = { sku: 20, name: 120, description: 5000, brand: 60, model: 60, imageUrl: 255 }
 /** Up to 8 digits before the point and 2 after, like the items.price column. */
 const PRICE = /^\d{1,8}(\.\d{1,2})?$/
 const MAX_STARTING_STOCK = 1_000_000
+
+/** Returns { field: message } for every problem with a new product, {} when it can be sent. */
+function validateItem(values) {
+  const found = {}
+  const required = { sku: 'SKU', name: 'Name', description: 'Description', brand: 'Brand' }
+  for (const [key, label] of Object.entries(required)) {
+    if (values[key].trim() === '') found[key] = `${label} is required.`
+  }
+  for (const [key, max] of Object.entries(MAX)) {
+    if (!found[key] && values[key].trim().length > max) found[key] = `Use at most ${max} characters.`
+  }
+  if (!found.sku && /\s/.test(values.sku.trim())) found.sku = 'A SKU can’t contain spaces.'
+  if (values.categoryId === '') found.categoryId = 'Choose a category.'
+
+  const price = values.price.trim()
+  if (price === '') found.price = 'Price is required.'
+  else if (!PRICE.test(price)) found.price = 'Enter a price such as 249.99 (up to 2 decimals).'
+
+  const quantity = values.quantity.trim()
+  if (!/^\d+$/.test(quantity)) found.quantity = 'Enter a whole number of 0 or more.'
+  else if (Number(quantity) > MAX_STARTING_STOCK) found.quantity = 'Start with at most 1,000,000 units.'
+
+  const imageUrl = values.imageUrl.trim()
+  if (!found.imageUrl && imageUrl && !/^(https?:\/\/|\/)\S+$/.test(imageUrl)) {
+    found.imageUrl = 'Use a web address (https://…) or a path starting with /.'
+  }
+  return found
+}
 
 /**
  * Adds a product to the catalog with its starting stock (A12).
@@ -28,32 +59,16 @@ const MAX_STARTING_STOCK = 1_000_000
  */
 export default function AddItemForm({ categories, onAdded, onCancel }) {
   const [values, setValues] = useState(EMPTY)
-  const [errors, setErrors] = useState({})
-  const [formError, setFormError] = useState('')
   const [saving, setSaving] = useState(false)
+  const formRef = useRef(null)
 
-  const set = (name) => (event) => setValues({ ...values, [name]: event.target.value })
-
-  function validate() {
-    const found = {}
-    const required = { sku: 'SKU', name: 'Name', description: 'Description', brand: 'Brand' }
-    for (const [key, label] of Object.entries(required)) {
-      if (values[key].trim() === '') found[key] = `${label} is required.`
-    }
-    if (values.categoryId === '') found.categoryId = 'Choose a category.'
-    if (!PRICE.test(values.price.trim())) found.price = 'Enter a price such as 249.99 (up to 2 decimals).'
-    const quantity = values.quantity.trim()
-    if (!/^\d+$/.test(quantity)) found.quantity = 'Enter a whole number of 0 or more.'
-    else if (Number(quantity) > MAX_STARTING_STOCK) found.quantity = 'Start with at most 1,000,000 units.'
-    return found
-  }
+  const form = useFormValidation(() => validateItem(values))
+  const { errors } = form
+  const set = (name) => (event) => form.track('', setValues, values)({ ...values, [name]: event.target.value })
 
   async function handleSubmit(event) {
     event.preventDefault()
-    const found = validate()
-    setErrors(found)
-    setFormError(Object.keys(found).length > 0 ? 'Please fix the highlighted fields.' : '')
-    if (Object.keys(found).length > 0) return
+    if (!form.check(event.currentTarget)) return
 
     setSaving(true)
     try {
@@ -69,69 +84,58 @@ export default function AddItemForm({ categories, onAdded, onCancel }) {
         imageUrl: values.imageUrl.trim() || null,
       })
       setValues(EMPTY)
+      form.reset()
       onAdded(saved)
     } catch (error) {
-      const fields = error.code === 'SKU_TAKEN' ? { sku: error.message } : fieldErrorsFrom(error)
-      setErrors(fields)
-      setFormError(Object.keys(fields).length > 0 ? 'Please fix the highlighted fields.' : error.message)
-    } finally {
       setSaving(false)
+      form.fail(error, formRef.current, {
+        SKU_TAKEN: { sku: 'Another product already uses this SKU.' },
+      })
     }
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate aria-labelledby="add-item-title">
+    <form ref={formRef} onSubmit={handleSubmit} noValidate aria-labelledby="add-item-title">
       <fieldset className="panel" disabled={saving}>
         <legend id="add-item-title">Add a product</legend>
-        {formError && (
-          <p className="alert alert--error" role="alert">
-            {formError}
-          </p>
-        )}
+        <FormSummary {...form.summaryProps} />
 
         <div className="form-grid">
           <Field
             id="item-sku"
             label="SKU"
-            maxLength={20}
+            maxLength={MAX.sku}
             value={values.sku}
             error={errors.sku}
             hint="Unique, e.g. GTR-0099."
             onChange={set('sku')}
           />
-          <Field id="item-name" label="Name" maxLength={120} value={values.name} error={errors.name} onChange={set('name')} />
-          <div className="field">
-            <label htmlFor="item-category">Category</label>
-            <select
-              id="item-category"
-              value={values.categoryId}
-              aria-invalid={errors.categoryId ? 'true' : undefined}
-              aria-describedby={errors.categoryId ? 'item-category-error' : undefined}
-              onChange={set('categoryId')}
-            >
-              <option value="">Choose…</option>
-              {categories.map((section) => [
-                <option key={section.id} value={section.id}>
-                  {section.name}
-                </option>,
-                ...section.subcategories.map((sub) => (
-                  <option key={sub.id} value={sub.id}>
-                    {section.name} › {sub.name}
-                  </option>
-                )),
-              ])}
-            </select>
-            {errors.categoryId && (
-              <p id="item-category-error" className="field__error">
-                {errors.categoryId}
-              </p>
-            )}
-          </div>
-          <Field id="item-brand" label="Brand" maxLength={60} value={values.brand} error={errors.brand} onChange={set('brand')} />
+          <Field id="item-name" label="Name" maxLength={MAX.name} value={values.name} error={errors.name} onChange={set('name')} />
+          <Field
+            as="select"
+            id="item-category"
+            label="Category"
+            value={values.categoryId}
+            error={errors.categoryId}
+            onChange={set('categoryId')}
+          >
+            <option value="">Choose…</option>
+            {categories.map((section) => [
+              <option key={section.id} value={section.id}>
+                {section.name}
+              </option>,
+              ...section.subcategories.map((sub) => (
+                <option key={sub.id} value={sub.id}>
+                  {section.name} › {sub.name}
+                </option>
+              )),
+            ])}
+          </Field>
+          <Field id="item-brand" label="Brand" maxLength={MAX.brand} value={values.brand} error={errors.brand} onChange={set('brand')} />
           <Field
             id="item-model"
             label="Model (optional)"
-            maxLength={60}
+            maxLength={MAX.model}
             value={values.model}
             error={errors.model}
             onChange={set('model')}
@@ -156,28 +160,23 @@ export default function AddItemForm({ categories, onAdded, onCancel }) {
           <Field
             id="item-image"
             label="Image URL (optional)"
-            maxLength={255}
+            maxLength={MAX.imageUrl}
             value={values.imageUrl}
             error={errors.imageUrl}
             hint="Leave blank to use /images/<SKU>.jpg."
             onChange={set('imageUrl')}
           />
-          <div className="field form-grid__wide">
-            <label htmlFor="item-description">Description</label>
-            <textarea
+          <div className="form-grid__wide">
+            <Field
+              as="textarea"
               id="item-description"
+              label="Description"
               rows={4}
-              maxLength={5000}
+              maxLength={MAX.description}
               value={values.description}
-              aria-invalid={errors.description ? 'true' : undefined}
-              aria-describedby={errors.description ? 'item-description-error' : undefined}
+              error={errors.description}
               onChange={set('description')}
             />
-            {errors.description && (
-              <p id="item-description-error" className="field__error">
-                {errors.description}
-              </p>
-            )}
           </div>
         </div>
 

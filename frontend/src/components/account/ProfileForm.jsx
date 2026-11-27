@@ -1,11 +1,14 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { getAccount, updateAccount } from '../../api/account.js'
 import AddressFields from '../AddressFields.jsx'
 import { fromSavedAddress, isAddressEmpty, toAddressInput, validateAddress } from '../addressHelpers.js'
 import CardFields from '../CardFields.jsx'
 import { EMPTY_CARD, formatCard, toCardInput, validateCard } from '../cardHelpers.js'
 import Field from '../Field.jsx'
-import { addPrefixed, errorsWithPrefix, fieldErrorsFrom } from '../../formErrors.js'
+import { validateNameAndPhone } from '../accountHelpers.js'
+import FormSummary from '../FormSummary.jsx'
+import { addPrefixed, errorsWithPrefix } from '../../formErrors.js'
+import { useFormValidation } from '../../forms/useFormValidation.js'
 
 /**
  * The customer's details on the account page (C06, C07): name and phone, the default shipping
@@ -25,10 +28,18 @@ export default function ProfileForm() {
   const [cardAction, setCardAction] = useState('keep') // 'keep' | 'replace' | 'remove'
   const [card, setCard] = useState(EMPTY_CARD)
 
-  const [errors, setErrors] = useState({})
-  const [formError, setFormError] = useState('')
   const [savedMessage, setSavedMessage] = useState('')
   const [saving, setSaving] = useState(false)
+  const formRef = useRef(null)
+
+  const form = useFormValidation(() => {
+    const found = validateNameAndPhone(details)
+    addPrefixed(found, 'shipping', validateAddress(shipping))
+    addPrefixed(found, 'billing', validateAddress(billing))
+    if (cardAction === 'replace') addPrefixed(found, 'card', validateCard(card, new Date(), { required: true }))
+    return found
+  })
+  const { errors } = form
 
   /** Fills the form from the account as the backend has it now. */
   function showAccount(loaded) {
@@ -53,23 +64,10 @@ export default function ProfileForm() {
   if (loadError) return <p role="alert">Could not load your details: {loadError}</p>
   if (!account) return <p role="status">Loading your details…</p>
 
-  function validate() {
-    const found = {}
-    if (details.firstName.trim() === '') found.firstName = 'First name is required.'
-    if (details.lastName.trim() === '') found.lastName = 'Last name is required.'
-    addPrefixed(found, 'shipping', validateAddress(shipping))
-    addPrefixed(found, 'billing', validateAddress(billing))
-    if (cardAction === 'replace') addPrefixed(found, 'card', validateCard(card, new Date(), { required: true }))
-    return found
-  }
-
   async function handleSubmit(event) {
     event.preventDefault()
-    const found = validate()
-    setErrors(found)
-    setFormError(Object.keys(found).length > 0 ? 'Please fix the highlighted fields.' : '')
     setSavedMessage('')
-    if (Object.keys(found).length > 0) return
+    if (!form.check(event.currentTarget)) return
 
     // The whole profile is sent: a blank address removes it. The card is left out to keep it,
     // null to remove it, or the new card to replace it.
@@ -86,27 +84,22 @@ export default function ProfileForm() {
     setSaving(true)
     try {
       showAccount(await updateAccount(changes))
+      form.reset()
       setSavedMessage('Your changes were saved.')
-    } catch (error) {
-      const fields = fieldErrorsFrom(error)
-      setErrors(fields)
-      setFormError(Object.keys(fields).length > 0 ? 'Please fix the highlighted fields.' : error.message)
-    } finally {
       setSaving(false)
+    } catch (error) {
+      setSaving(false)
+      form.fail(error, formRef.current)
     }
   }
 
   const savedCard = account.paymentMethod
 
   return (
-    <form onSubmit={handleSubmit} noValidate aria-labelledby="profile-title">
+    <form ref={formRef} onSubmit={handleSubmit} noValidate aria-labelledby="profile-title">
       <h2 id="profile-title">Your details</h2>
 
-      {formError && (
-        <p className="alert alert--error" role="alert">
-          {formError}
-        </p>
-      )}
+      <FormSummary {...form.summaryProps} />
       {savedMessage && (
         <p className="alert alert--ok" role="status">
           {savedMessage}
@@ -123,7 +116,7 @@ export default function ProfileForm() {
             maxLength={100}
             value={details.firstName}
             error={errors.firstName}
-            onChange={(event) => setDetails({ ...details, firstName: event.target.value })}
+            onChange={(event) => form.track('', setDetails, details)({ ...details, firstName: event.target.value })}
           />
           <Field
             id="profile-last-name"
@@ -132,7 +125,7 @@ export default function ProfileForm() {
             maxLength={100}
             value={details.lastName}
             error={errors.lastName}
-            onChange={(event) => setDetails({ ...details, lastName: event.target.value })}
+            onChange={(event) => form.track('', setDetails, details)({ ...details, lastName: event.target.value })}
           />
           <Field
             id="profile-email"
@@ -149,7 +142,7 @@ export default function ProfileForm() {
             maxLength={20}
             value={details.phone}
             error={errors.phone}
-            onChange={(event) => setDetails({ ...details, phone: event.target.value })}
+            onChange={(event) => form.track('', setDetails, details)({ ...details, phone: event.target.value })}
           />
         </div>
       </fieldset>
@@ -161,7 +154,7 @@ export default function ProfileForm() {
           prefix="profile-shipping"
           value={shipping}
           errors={errorsWithPrefix(errors, 'shipping')}
-          onChange={setShipping}
+          onChange={form.track('shipping', setShipping, shipping)}
         />
       </fieldset>
 
@@ -177,7 +170,7 @@ export default function ProfileForm() {
           prefix="profile-billing"
           value={billing}
           errors={errorsWithPrefix(errors, 'billing')}
-          onChange={setBilling}
+          onChange={form.track('billing', setBilling, billing)}
         />
       </fieldset>
 
@@ -218,7 +211,7 @@ export default function ProfileForm() {
         )}
         {cardAction === 'replace' && (
           <div className="choice__fields">
-            <CardFields prefix="profile-card" value={card} errors={errorsWithPrefix(errors, 'card')} onChange={setCard} />
+            <CardFields prefix="profile-card" value={card} errors={errorsWithPrefix(errors, 'card')} onChange={form.track('card', setCard, card)} />
           </div>
         )}
       </fieldset>

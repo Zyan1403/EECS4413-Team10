@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { adjustStock } from '../../api/admin.js'
+import { fieldErrorsFrom, formMessageFrom } from '../../formErrors.js'
 import { checkStockChange } from './adminHelpers.js'
 
 /**
@@ -15,6 +16,7 @@ export default function StockAdjuster({ item, onAdjusted }) {
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
   const [saving, setSaving] = useState(false)
+  const changeRef = useRef(null)
 
   const changeId = `stock-change-${item.id}`
   const noteId = `stock-note-${item.id}`
@@ -25,7 +27,10 @@ export default function StockAdjuster({ item, onAdjusted }) {
     setMessage('')
     const problem = checkStockChange(change, item.quantity)
     setError(problem)
-    if (problem) return
+    if (problem) {
+      changeRef.current?.focus()
+      return
+    }
 
     const amount = Number(change)
     setSaving(true)
@@ -36,8 +41,9 @@ export default function StockAdjuster({ item, onAdjusted }) {
       setNote('')
       setMessage(`${amount > 0 ? 'Added' : 'Removed'} ${Math.abs(amount)}. Stock is now ${updated.quantity}.`)
     } catch (failure) {
-      // Field problems come back as "change: would take the stock below 0 (3 in stock)".
-      setError(failure.details?.[0]?.message ? `Change ${failure.details[0].message}.` : failure.message)
+      // e.g. "Change would take the stock below 0 (3 in stock)." if another admin removed stock meanwhile.
+      const fields = fieldErrorsFrom(failure)
+      setError(fields.change ?? fields.note ?? formMessageFrom(failure))
     } finally {
       setSaving(false)
     }
@@ -50,6 +56,7 @@ export default function StockAdjuster({ item, onAdjusted }) {
       </label>
       {/* text, not number: a number input reads "+5" as empty in some browsers */}
       <input
+        ref={changeRef}
         id={changeId}
         type="text"
         autoComplete="off"

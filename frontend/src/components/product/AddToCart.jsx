@@ -72,6 +72,7 @@ export default function AddToCart({ item }) {
           available={Math.min(available, MAX_QUANTITY)}
           disabled={busy}
           onChange={(next) => setQuantity(Math.min(next, available, MAX_QUANTITY))}
+          onInvalid={(message) => setOutcome({ error: message })}
         />
         <button type="button" className="pixel-button" disabled={busy || authLoading} onClick={add}>
           {busy ? 'Adding…' : 'Add to cart'}
