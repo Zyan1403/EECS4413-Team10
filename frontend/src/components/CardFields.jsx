@@ -5,9 +5,11 @@ import Field from './Field.jsx'
  * validation and the request body). The card number and CVV are never stored in the browser.
  *
  * @param {{ prefix: string, value: typeof import('./cardHelpers.js').EMPTY_CARD, errors?: Record<string, string>,
- *           onChange: (next: typeof import('./cardHelpers.js').EMPTY_CARD) => void, disabled?: boolean }} props
+ *           onChange: (next: typeof import('./cardHelpers.js').EMPTY_CARD) => void, disabled?: boolean,
+ *           cvvRequired?: boolean }} props
+ *   cvvRequired: label the CVV as required (paying at checkout) instead of optional (saving a card)
  */
-export default function CardFields({ prefix, value, errors = {}, onChange, disabled }) {
+export default function CardFields({ prefix, value, errors = {}, onChange, disabled, cvvRequired = false }) {
   const field = (key, label, extra = {}) => (
     <Field
       id={`${prefix}-${key}`}
@@ -27,7 +29,7 @@ export default function CardFields({ prefix, value, errors = {}, onChange, disab
         {field('cardNumber', 'Card number', { autoComplete: 'cc-number', inputMode: 'numeric', maxLength: 23 })}
       </div>
       {field('expiry', 'Expiry (MM/YY)', { autoComplete: 'cc-exp', inputMode: 'numeric', placeholder: 'MM/YY', maxLength: 5 })}
-      {field('cvv', 'CVV (optional)', {
+      {field('cvv', cvvRequired ? 'CVV' : 'CVV (optional)', {
         autoComplete: 'cc-csc',
         inputMode: 'numeric',
         maxLength: 4,
