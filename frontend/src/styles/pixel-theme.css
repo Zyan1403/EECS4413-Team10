@@ -30,6 +30,13 @@
   font-size: 16px;
 }
 
+/* A pixel-styled page fills the whole window below the header with the shop floor's brown, not
+   just its own box: the site-wide grey shows only in the header. The colour is --floor-bg, written
+   out because the variables above only exist inside .pixel-theme. */
+.layout:has(.pixel-theme) {
+  background: #1d130c;
+}
+
 .pixel-theme img {
   image-rendering: pixelated;
 }
