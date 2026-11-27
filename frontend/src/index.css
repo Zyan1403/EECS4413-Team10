@@ -392,6 +392,33 @@ a {
   border-color: var(--bad);
 }
 
+.alert--ok {
+  color: var(--ok);
+  border-color: var(--ok);
+}
+
+/* A radio button or checkbox with its label, e.g. "Ship to my saved address". */
+.choice {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+  margin-bottom: 0.5rem;
+  cursor: pointer;
+}
+
+.choice input {
+  margin-top: 0.3rem;
+}
+
+.choice__detail {
+  display: block;
+  color: var(--muted);
+}
+
+.choice__fields {
+  margin-top: 1rem;
+}
+
 .auth-card {
   max-width: 26rem;
   margin: 2rem auto;

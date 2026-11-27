@@ -1,0 +1,67 @@
+/* Account page (AccountPage.jsx): the profile form and the purchase history. Plain styles like
+   checkout; the site-wide pixel styling is T62. */
+
+.account {
+  max-width: 64rem;
+  margin: 0 auto;
+}
+
+/* Details on the left, orders on the right; stacked on narrow screens. */
+.account__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 2rem;
+  align-items: start;
+}
+
+.order-history {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.order-row {
+  margin-bottom: 0.75rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.order-row summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  padding: 0.75rem 1rem;
+  cursor: pointer;
+}
+
+.order-row__id,
+.order-row__total {
+  font-weight: 700;
+}
+
+.order-row__status {
+  margin-left: auto;
+  color: var(--ok);
+}
+
+.order-row__body {
+  padding: 0 1rem 1rem;
+}
+
+.order-row__body p {
+  margin: 0.5rem 0 0;
+}
+
+.order-history__pages {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+@media (max-width: 56rem) {
+  .account__layout {
+    grid-template-columns: 1fr;
+  }
+}

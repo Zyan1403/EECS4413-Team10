@@ -32,6 +32,17 @@ export function validateAddress(address, { required = false } = {}) {
   return errors
 }
 
+/**
+ * A saved address (from the backend, or null) as form values, for editing it. Missing values
+ * become '' and the backend-only fields (id, fullName) are left out: the backend fills in the
+ * customer's own name when an address is saved without one.
+ */
+export function fromSavedAddress(saved) {
+  const form = { ...EMPTY_ADDRESS }
+  for (const key of Object.keys(EMPTY_ADDRESS)) form[key] = saved?.[key] ?? ''
+  return form
+}
+
 /** A saved address on one line: "4700 Keele St, Toronto, ON M3J 1P3, Canada". */
 export function formatAddress(address) {
   const place = [address.province, address.postalCode].filter(Boolean).join(' ')

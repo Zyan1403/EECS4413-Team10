@@ -27,28 +27,6 @@
   margin-bottom: 1rem;
 }
 
-/* A radio button or checkbox with its label, e.g. "Ship to my saved address". */
-.choice {
-  display: flex;
-  gap: 0.5rem;
-  align-items: flex-start;
-  margin-bottom: 0.5rem;
-  cursor: pointer;
-}
-
-.choice input {
-  margin-top: 0.3rem;
-}
-
-.choice__detail {
-  display: block;
-  color: var(--muted);
-}
-
-.choice__fields {
-  margin-top: 1rem;
-}
-
 @media (max-width: 48rem) {
   .checkout__layout {
     grid-template-columns: 1fr;
