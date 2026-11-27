@@ -32,6 +32,14 @@ jobs:
       - name: Build, run unit and architecture tests
         # "sh mvnw": the wrapper is stored without its executable bit, so ./mvnw would fail on Linux.
         run: sh mvnw -B verify
+      - name: Keep the test coverage report
+        # Download it from the run's "Artifacts" section and open index.html.
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-coverage-report
+          path: backend/target/site/jacoco/
+          if-no-files-found: ignore
 
   frontend:
     name: Frontend lint and build

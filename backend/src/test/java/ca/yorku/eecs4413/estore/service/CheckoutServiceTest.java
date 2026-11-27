@@ -311,6 +311,27 @@ class CheckoutServiceTest {
     }
 
     @Test
+    void typedCardWithBlankCvvIs400() {
+        CardDetails blankCvv = new CardDetails("Sam Lee", "4111111111111111", "03/28", "   ");
+
+        assertThatThrownBy(() -> checkout.checkout(USER, new CheckoutDetails(null, blankCvv)))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessage("paymentMethod.cvv: is required at checkout");
+        verifyNoInteractions(paymentGateway);
+    }
+
+    @Test
+    void typedAddressForAnAccountThatNoLongerExistsIs404AndNothingIsCharged() {
+        when(userDao.findById(USER)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> checkout.checkout(USER, new CheckoutDetails(TYPED_ADDRESS, null)))
+                .isInstanceOf(NotFoundException.class)
+                .hasMessage("Account " + USER + " not found");
+        verifyNoInteractions(paymentGateway);
+        verify(orderDao, never()).insert(any());
+    }
+
+    @Test
     void expiredTypedCardIs400() {
         CardDetails expired = new CardDetails("Sam Lee", "4111111111111111", "10/26", "123");
 

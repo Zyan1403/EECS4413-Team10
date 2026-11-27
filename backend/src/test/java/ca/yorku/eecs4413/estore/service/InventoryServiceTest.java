@@ -189,7 +189,22 @@ class InventoryServiceTest {
         NewItem negativePrice = new NewItem("X-1", "X", "X", 1L, "X", null, new BigDecimal("-0.01"), 1, null);
         assertThatThrownBy(() -> service.addItem(negativePrice, ADMIN_ID))
                 .isInstanceOf(BadRequestException.class).hasMessage("price: must be 0 or more");
+        NewItem noPrice = new NewItem("X-1", "X", "X", 1L, "X", null, null, 1, null);
+        assertThatThrownBy(() -> service.addItem(noPrice, ADMIN_ID))
+                .isInstanceOf(BadRequestException.class).hasMessage("price: must be 0 or more");
         verify(itemDao, never()).insert(any());
+    }
+
+    @Test
+    void freeItemIsAllowed() {
+        categoryExists();
+        NewItem free = new NewItem("FREE-1", "Sticker", "A free sticker", 1L, "Zyan", null, BigDecimal.ZERO, 0, null);
+        when(itemDao.insert(any())).thenReturn(40L);
+        when(itemDao.findById(40L)).thenReturn(Optional.of(item(40L, 0)));
+
+        service.addItem(free, ADMIN_ID);
+
+        verify(itemDao).insert(any());
     }
 
     @Test
