@@ -1,4 +1,5 @@
 import { formatMoney } from '../../format.js'
+import './OrderSummary.css'
 
 /**
  * The products and the cost: each line, then subtotal, tax, shipping and total. Takes the

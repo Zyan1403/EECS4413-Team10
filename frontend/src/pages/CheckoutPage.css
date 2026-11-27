@@ -49,49 +49,6 @@
   margin-top: 1rem;
 }
 
-.order-summary {
-  padding: 1rem 1.25rem;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-}
-
-.order-summary h2 {
-  margin-top: 0;
-  font-size: 1.125rem;
-}
-
-.order-summary__lines {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.order-summary__lines li {
-  display: flex;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 0.375rem 0;
-  border-bottom: 1px solid var(--border);
-}
-
-.order-summary__totals {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 0.25rem 1rem;
-  margin: 0.5rem 0 0;
-}
-
-.order-summary__totals dd {
-  margin: 0;
-  text-align: right;
-}
-
-.order-summary__total {
-  font-size: 1.125rem;
-  font-weight: 700;
-}
-
 @media (max-width: 48rem) {
   .checkout__layout {
     grid-template-columns: 1fr;
@@ -101,4 +58,15 @@
   .order-summary {
     order: -1;
   }
+}
+
+/* PaymentFailed.jsx: shown in place of the form when the card is denied. */
+.payment-failed h2 {
+  margin-top: 0;
+}
+
+.payment-failed__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
 }

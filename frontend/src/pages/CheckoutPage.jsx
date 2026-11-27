@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { Link, useNavigate } from 'react-router'
 import { getCheckoutPreview, placeOrder } from '../api/checkout.js'
 import { useAuth } from '../auth/useAuth.js'
@@ -10,14 +11,16 @@ import CardFields from '../components/CardFields.jsx'
 import { EMPTY_CARD, formatCard, toCardInput, validateCard } from '../components/cardHelpers.js'
 import CheckoutSignUp from '../components/checkout/CheckoutSignUp.jsx'
 import OrderSummary from '../components/checkout/OrderSummary.jsx'
+import PaymentFailed from '../components/checkout/PaymentFailed.jsx'
 import SavedOrNew from '../components/checkout/SavedOrNew.jsx'
 import { addPrefixed, errorsWithPrefix, fieldErrorsFrom } from '../formErrors.js'
 import './CheckoutPage.css'
 
 /**
- * Checkout (spec "I. Checkout View"; C29-C37). Signed out: sign in, or create an account right
- * here, keeping the cart either way. Signed in: review the order, choose the saved or a different
- * shipping address and card, and "Confirm order".
+ * Checkout (spec "I. Checkout View"; C29-C37, C43, C44). Signed out: sign in, or create an
+ * account right here, keeping the cart either way. Signed in: review the order, choose the saved
+ * or a different shipping address and card, and "Confirm order". An approved order goes to its
+ * summary page (OrderCompletePage); a denied card shows PaymentFailed, with retry or quit.
  */
 export default function CheckoutPage() {
   const { user, loading } = useAuth()
@@ -52,7 +55,7 @@ function SignedOutCheckout() {
   )
 }
 
-/** C33-C37: the order, the saved or a different address and card, and "Confirm order". */
+/** C33-C37: the order, the saved or a different address and card, and "Confirm order" (C43, C44 on denial). */
 function SignedInCheckout() {
   const { setItemCount } = useCart()
   const navigate = useNavigate()
@@ -123,7 +126,8 @@ function SignedInCheckout() {
     try {
       const order = await placeOrder(details)
       setItemCount(0) // the backend emptied the cart (C41)
-      navigate('/checkout/complete', { replace: true, state: { order } })
+      // replace: Back from the summary should not return to a checkout whose cart is gone.
+      navigate(`/checkout/complete/${order.id}`, { replace: true, state: { order } })
     } catch (error) {
       setSubmitting(false)
       setErrors(fieldErrorsFrom(error))
@@ -131,57 +135,70 @@ function SignedInCheckout() {
     }
   }
 
+  /** "Enter payment details again" (C44): back to the form, still filled in, at the payment part. */
+  function retry() {
+    flushSync(() => setOrderError(null)) // draw the form again before moving focus into it
+    document.getElementById('checkout-payment')?.focus()
+  }
+
+  const denied = orderError?.code === 'PAYMENT_DENIED'
+
   return (
     <section className="checkout">
       <h1>Checkout</h1>
 
       <div className="checkout__layout">
-        <form onSubmit={confirmOrder} noValidate className="checkout__form">
-          <SavedOrNew
-            name="shipping-choice"
-            legend="Shipping address"
-            saved={preview.shippingAddress && formatAddress(preview.shippingAddress)}
-            savedLabel="Ship to my saved address"
-            otherLabel="Ship to a different address for this order"
-            emptyNote="You have no saved address. Enter where to ship this order."
-            useSaved={useSavedAddress}
-            onUseSavedChange={setUseSavedAddress}
-            disabled={submitting}
-          >
-            <AddressFields
-              prefix="checkout-shipping"
-              value={address}
-              errors={errorsWithPrefix(errors, 'shipping')}
-              onChange={setAddress}
-            />
-          </SavedOrNew>
+        {denied ? (
+          <PaymentFailed message={orderError.message} onRetry={retry} />
+        ) : (
+          <form onSubmit={confirmOrder} noValidate className="checkout__form">
+            <SavedOrNew
+              name="shipping-choice"
+              legend="Shipping address"
+              saved={preview.shippingAddress && formatAddress(preview.shippingAddress)}
+              savedLabel="Ship to my saved address"
+              otherLabel="Ship to a different address for this order"
+              emptyNote="You have no saved address. Enter where to ship this order."
+              useSaved={useSavedAddress}
+              onUseSavedChange={setUseSavedAddress}
+              disabled={submitting}
+            >
+              <AddressFields
+                prefix="checkout-shipping"
+                value={address}
+                errors={errorsWithPrefix(errors, 'shipping')}
+                onChange={setAddress}
+              />
+            </SavedOrNew>
 
-          <SavedOrNew
-            name="card-choice"
-            legend="Payment"
-            saved={preview.paymentMethod && formatCard(preview.paymentMethod)}
-            savedLabel="Pay with my saved card"
-            otherLabel="Pay with a different card for this order"
-            emptyNote="You have no saved card. Enter the card to pay with."
-            useSaved={useSavedCard}
-            onUseSavedChange={setUseSavedCard}
-            disabled={submitting}
-          >
-            <CardFields
-              prefix="checkout-card"
-              value={card}
-              errors={errorsWithPrefix(errors, 'card')}
-              onChange={setCard}
-              cvvRequired
-            />
-          </SavedOrNew>
+            <SavedOrNew
+              id="checkout-payment"
+              name="card-choice"
+              legend="Payment"
+              saved={preview.paymentMethod && formatCard(preview.paymentMethod)}
+              savedLabel="Pay with my saved card"
+              otherLabel="Pay with a different card for this order"
+              emptyNote="You have no saved card. Enter the card to pay with."
+              useSaved={useSavedCard}
+              onUseSavedChange={setUseSavedCard}
+              disabled={submitting}
+            >
+              <CardFields
+                prefix="checkout-card"
+                value={card}
+                errors={errorsWithPrefix(errors, 'card')}
+                onChange={setCard}
+                cvvRequired
+              />
+            </SavedOrNew>
 
-          {orderError && <OrderError error={orderError} />}
+            {orderError && <OrderError error={orderError} />}
 
-          <button type="submit" className="button button--primary" disabled={submitting}>
-            {submitting ? 'Placing order…' : 'Confirm order'}
-          </button>
-        </form>
+            <button type="submit" className="button button--primary" disabled={submitting}>
+              {submitting ? 'Placing order…' : 'Confirm order'}
+            </button>
+          </form>
+        )}
 
         <OrderSummary order={preview} />
       </div>
@@ -189,22 +206,12 @@ function SignedInCheckout() {
   )
 }
 
-/** Why "Confirm order" did not go through. Nothing was charged or saved, and the cart is kept. */
+/**
+ * Why "Confirm order" did not go through, other than a denied card (that is PaymentFailed).
+ * Nothing was charged or saved, and the cart is kept.
+ */
 function OrderError({ error }) {
   if (error.code === 'OUT_OF_STOCK' || error.code === 'CART_EMPTY') return <StockProblems error={error} />
-  if (error.code === 'PAYMENT_DENIED') {
-    // The backend's message is exactly "Credit Card Authorization Failed." (C43).
-    return (
-      <div className="alert alert--error" role="alert">
-        <p>
-          <strong>{error.message}</strong>
-        </p>
-        <p>
-          Check the card details and press Confirm order to try again, or <Link to="/cart">go back to your cart</Link>.
-        </p>
-      </div>
-    )
-  }
   const message = error.code === 'VALIDATION_FAILED' ? 'Please fix the highlighted fields.' : error.message
   return (
     <p className="alert alert--error" role="alert">
