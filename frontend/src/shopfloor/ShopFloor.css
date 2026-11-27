@@ -1,0 +1,193 @@
+/*
+ * The shop-floor scene (ShopFloor.jsx). Colours and fonts come from styles/pixel-theme.css (the
+ * page root has class "pixel-theme").
+ *
+ * Layout: the page fills the window under the header (see .layout--full-screen in index.css).
+ * The red banner sits at the bottom and the scene takes all the space above it.
+ *
+ * Scaling: positions in scene.js are scene pixels (the background is 384×192). --px is the size of
+ * one scene pixel on screen: as large as fits both the width and the height of the space, worked
+ * out with container query units (cqw, cqh), so the whole store is always in view and every
+ * sprite stays lined up. Space left over on the sides shows the page's brown.
+ */
+
+.shopfloor-page,
+.shopfloor {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+/* The space for the scene. Its width and height are what the scene scales to. */
+.shopfloor__scene {
+  overflow: hidden; /* the frame strips reach past the edges; cut them off there */
+  background: #6a4a32; /* above and below the room on tall windows: the frame's brown */
+  flex: 1;
+  min-height: 0;
+  container-type: size;
+  display: grid;
+  place-items: center;
+}
+
+.shopfloor__stage {
+  --px: min(100cqw / var(--scene-w), 100cqh / var(--scene-h));
+  position: relative;
+  width: calc(var(--scene-w) * var(--px));
+  height: calc(var(--scene-h) * var(--px));
+}
+
+/*
+ * The frame strips: pixel art scaled exactly like the background, so on a window wider than the
+ * room the frame's lines carry on in the very same screen rows. They hang off the room's left and
+ * right edges; .shopfloor__scene cuts off whatever reaches past the window.
+ */
+.shopfloor__frame-side {
+  position: absolute;
+  top: 0;
+  width: calc(var(--frame-w) * var(--px));
+  height: 100%;
+  image-rendering: pixelated;
+}
+
+.shopfloor__frame-side--left {
+  right: 100%;
+}
+
+.shopfloor__frame-side--right {
+  left: 100%;
+}
+
+.shopfloor__background {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+
+/* A clickable area. Its sprites are placed inside it. */
+.shopfloor__zone {
+  position: absolute;
+  left: calc(var(--x) * var(--px));
+  top: calc(var(--y) * var(--px));
+  width: calc(var(--w) * var(--px));
+  height: calc(var(--h) * var(--px));
+  transition:
+    transform 120ms steps(2),
+    filter 120ms steps(2);
+}
+
+/* Pointed at or focused: lifts one scene pixel and glows gold around the sprites' outline. */
+.shopfloor__zone--lit {
+  transform: translateY(calc(-1 * var(--px)));
+  filter: drop-shadow(0 0 0 #fff8d6) drop-shadow(0 0 calc(3 * var(--px)) rgba(255, 214, 74, 0.95));
+}
+
+.shopfloor__sprite {
+  position: absolute;
+  left: calc(var(--x) * var(--px));
+  top: calc(var(--y) * var(--px));
+  width: calc(var(--w) * var(--px));
+  height: calc(var(--h) * var(--px));
+  background-repeat: no-repeat;
+  background-size: calc(var(--sheet-w) * var(--px)) calc(var(--sheet-h) * var(--px));
+  background-position: calc(var(--sx) * var(--px) * -1) calc(var(--sy) * var(--px) * -1);
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+/* The tooltip: centred on the zone, kept inside the scene, below or above it. */
+.shopfloor__tooltip {
+  --tip-w: 248px;
+  position: absolute;
+  z-index: 900;
+  left: clamp(8px, calc(var(--anchor-x) * var(--px) - var(--tip-w) / 2), calc(100% - var(--tip-w) - 8px));
+  width: var(--tip-w);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  background: var(--floor-panel);
+  border: 4px solid var(--floor-gold);
+  box-shadow: var(--floor-shadow);
+  pointer-events: none;
+  line-height: 1.2;
+}
+
+.shopfloor__tooltip--below {
+  top: calc(var(--anchor-y) * var(--px) + 10px);
+}
+
+.shopfloor__tooltip--above {
+  top: calc(var(--anchor-y) * var(--px) - 10px);
+  transform: translateY(-100%);
+}
+
+.shopfloor__tooltip-title {
+  font-family: var(--font-pixel-title);
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--floor-gold-light);
+}
+
+.shopfloor__tooltip-cta {
+  font-size: 14px;
+  color: var(--floor-muted);
+}
+
+/* The red banner under the scene: what is pointed at, and the sections as buttons. */
+.shopfloor__status {
+  flex-shrink: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  padding: 12px 16px;
+  background: var(--floor-red);
+  border-top: 4px solid var(--floor-gold);
+}
+
+/* The text takes the room left by the buttons and wraps inside it, so pointing at a section
+   never moves the buttons. */
+.shopfloor__status-text {
+  flex: 1 1 18rem;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  color: #f7e3d6;
+}
+
+.shopfloor__status-title {
+  font-family: var(--font-pixel-title);
+  font-size: 13px;
+  color: #ffe08a;
+}
+
+.shopfloor__sections {
+  flex: 0 1 auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.shopfloor__section-button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 10px;
+  background: var(--floor-panel);
+  color: var(--floor-text);
+  border: 2px solid var(--floor-gold);
+  font-size: 15px;
+  text-decoration: none;
+}
+
+.shopfloor__section-button--lit,
+.shopfloor__section-button:hover {
+  background: var(--floor-gold);
+  color: var(--floor-panel);
+}

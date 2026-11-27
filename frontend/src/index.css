@@ -139,6 +139,21 @@ a {
   padding: 1.5rem 1rem;
 }
 
+/* The home page: exactly the window's height, the page filling everything under the header. */
+.layout--full-screen {
+  height: 100vh;
+  height: 100dvh; /* phones: the height without the browser's address bar */
+  overflow: hidden;
+}
+
+.layout--full-screen .site-main {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  max-width: none;
+  padding: 0;
+}
+
 .site-footer {
   display: flex;
   flex-wrap: wrap;
@@ -170,6 +185,19 @@ a {
 }
 
 /* Shopping cart */
+
+/* Read by screen readers but not shown, e.g. a page heading the design leaves out. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
 
 .muted {
   color: var(--muted);
