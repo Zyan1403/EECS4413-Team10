@@ -71,6 +71,19 @@ export function adjustStock(id, { change, note }, options) {
   return api.post(`/admin/items/${encodeURIComponent(id)}/stock`, { change, note }, options)
 }
 
+/**
+ * GET /api/admin/items/{id}/stock-history: every change to one product's stock, newest first (A10).
+ * Returns { content: StockChange[], page, size, totalElements, totalPages } where
+ * StockChange = { id, createdAt, change, quantityAfter, reason, orderId, changedBy, note },
+ * reason is INITIAL, RESTOCK, ADJUSTMENT or SALE, orderId is set for sales, and changedBy is
+ * { id, firstName, lastName, email } for the admin who made the change, or null.
+ *
+ * @throws {ApiError} 404 if there is no such product
+ */
+export function getStockHistory(id, { page = 0, size = 10 } = {}, options) {
+  return api.get(`/admin/items/${encodeURIComponent(id)}/stock-history` + queryString({ page, size }), options)
+}
+
 /** { customerId: 2, from: "" } -> "?customerId=2". Leaves out empty values. */
 function queryString(values) {
   const params = new URLSearchParams()

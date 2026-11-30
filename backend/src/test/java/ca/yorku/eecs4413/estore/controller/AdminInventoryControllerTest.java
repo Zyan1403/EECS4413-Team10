@@ -8,11 +8,14 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -28,6 +31,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import ca.yorku.eecs4413.estore.config.JwtConfig;
 import ca.yorku.eecs4413.estore.controller.security.SecurityConfig;
 import ca.yorku.eecs4413.estore.model.Category;
+import ca.yorku.eecs4413.estore.model.InventoryLogEntry;
 import ca.yorku.eecs4413.estore.model.Item;
 import ca.yorku.eecs4413.estore.model.NewItem;
 import ca.yorku.eecs4413.estore.model.User;
@@ -35,6 +39,8 @@ import ca.yorku.eecs4413.estore.service.BadRequestException;
 import ca.yorku.eecs4413.estore.service.ConflictException;
 import ca.yorku.eecs4413.estore.service.InventoryService;
 import ca.yorku.eecs4413.estore.service.NotFoundException;
+import ca.yorku.eecs4413.estore.service.PageResult;
+import ca.yorku.eecs4413.estore.service.StockChange;
 import ca.yorku.eecs4413.estore.service.TokenService;
 
 import jakarta.servlet.http.Cookie;
@@ -196,5 +202,62 @@ class AdminInventoryControllerTest {
         postJson("/api/admin/items/99/stock", ADMIN, "{ \"change\": 5 }")
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.error.code").value("NOT_FOUND"));
+    }
+
+    // ---- GET /api/admin/items/{id}/stock-history ----
+
+    @Test
+    void stockHistoryReturnsPagedEntriesWithAdmin() throws Exception {
+        StockChange sale = new StockChange(new InventoryLogEntry(11L, 42L, -2, 5, "SALE", 50L, null, null,
+                Instant.parse("2026-11-20T15:00:00Z")), null);
+        StockChange restock = new StockChange(new InventoryLogEntry(10L, 42L, 4, 7, "RESTOCK", null, 1L,
+                "delivery", Instant.parse("2026-11-19T09:30:00Z")), ADMIN);
+        when(inventoryService.stockHistory(42L, 1, 2)).thenReturn(new PageResult<>(List.of(sale, restock), 1, 2, 5));
+
+        mvc.perform(get("/api/admin/items/42/stock-history").param("page", "1").param("size", "2")
+                .cookie(as(ADMIN)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].id").value(11))
+                .andExpect(jsonPath("$.content[0].createdAt").value("2026-11-20T15:00:00Z"))
+                .andExpect(jsonPath("$.content[0].change").value(-2))
+                .andExpect(jsonPath("$.content[0].quantityAfter").value(5))
+                .andExpect(jsonPath("$.content[0].reason").value("SALE"))
+                .andExpect(jsonPath("$.content[0].orderId").value(50))
+                .andExpect(jsonPath("$.content[0].changedBy").isEmpty())
+                .andExpect(jsonPath("$.content[1].reason").value("RESTOCK"))
+                .andExpect(jsonPath("$.content[1].orderId").isEmpty())
+                .andExpect(jsonPath("$.content[1].changedBy.id").value(1))
+                .andExpect(jsonPath("$.content[1].changedBy.firstName").value("Store"))
+                .andExpect(jsonPath("$.content[1].changedBy.email").value("admin@example.com"))
+                .andExpect(jsonPath("$.content[1].changedBy.passwordHash").doesNotExist())
+                .andExpect(jsonPath("$.content[1].note").value("delivery"))
+                .andExpect(jsonPath("$.page").value(1))
+                .andExpect(jsonPath("$.totalElements").value(5))
+                .andExpect(jsonPath("$.totalPages").value(3));
+    }
+
+    @Test
+    void stockHistoryDefaultsToFirstPageOfTwenty() throws Exception {
+        when(inventoryService.stockHistory(42L, 0, 20)).thenReturn(new PageResult<>(List.of(), 0, 20, 0));
+
+        mvc.perform(get("/api/admin/items/42/stock-history").cookie(as(ADMIN)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content").isEmpty());
+    }
+
+    @Test
+    void stockHistoryOfUnknownItemIs404() throws Exception {
+        when(inventoryService.stockHistory(99L, 0, 20)).thenThrow(new NotFoundException("Item 99 not found"));
+
+        mvc.perform(get("/api/admin/items/99/stock-history").cookie(as(ADMIN)))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.error.code").value("NOT_FOUND"));
+    }
+
+    @Test
+    void stockHistoryIsAdminOnly() throws Exception {
+        mvc.perform(get("/api/admin/items/42/stock-history")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/admin/items/42/stock-history").cookie(as(SAM))).andExpect(status().isForbidden());
+        verify(inventoryService, never()).stockHistory(anyLong(), anyInt(), anyInt());
     }
 }

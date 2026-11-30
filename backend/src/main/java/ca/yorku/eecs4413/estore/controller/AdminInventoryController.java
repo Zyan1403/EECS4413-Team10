@@ -2,22 +2,26 @@ package ca.yorku.eecs4413.estore.controller;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import ca.yorku.eecs4413.estore.controller.dto.ItemResponse;
 import ca.yorku.eecs4413.estore.controller.dto.NewItemRequest;
+import ca.yorku.eecs4413.estore.controller.dto.PageResponse;
 import ca.yorku.eecs4413.estore.controller.dto.StockAdjustmentRequest;
+import ca.yorku.eecs4413.estore.controller.dto.StockChangeResponse;
 import ca.yorku.eecs4413.estore.service.InventoryService;
 import ca.yorku.eecs4413.estore.service.SignedInUser;
 import jakarta.validation.Valid;
 
 /**
- * Admin inventory (A11, A12). Admin only, like everything under {@code /api/admin}. Each stock
+ * Admin inventory (A10–A12). Admin only, like everything under {@code /api/admin}. Each stock
  * change is logged with the signed-in admin's id.
  */
 @RestController
@@ -42,5 +46,12 @@ public class AdminInventoryController {
     public ItemResponse adjustStock(@AuthenticationPrincipal SignedInUser me, @PathVariable long id,
             @Valid @RequestBody StockAdjustmentRequest request) {
         return ItemResponse.from(inventoryService.adjustStock(id, request.change(), request.note(), me.id()));
+    }
+
+    /** {@code GET /api/admin/items/{id}/stock-history?page=0&size=20}: every stock change, newest first (A10). */
+    @GetMapping("/{id}/stock-history")
+    public PageResponse<StockChangeResponse> stockHistory(@PathVariable long id,
+            @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
+        return PageResponse.from(inventoryService.stockHistory(id, page, size), StockChangeResponse::from);
     }
 }

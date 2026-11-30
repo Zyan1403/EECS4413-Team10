@@ -1,6 +1,9 @@
 package ca.yorku.eecs4413.estore.service;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
@@ -9,13 +12,16 @@ import org.springframework.transaction.annotation.Transactional;
 import ca.yorku.eecs4413.estore.dao.CategoryDao;
 import ca.yorku.eecs4413.estore.dao.InventoryLogDao;
 import ca.yorku.eecs4413.estore.dao.ItemDao;
+import ca.yorku.eecs4413.estore.dao.UserDao;
 import ca.yorku.eecs4413.estore.model.InventoryLogEntry;
 import ca.yorku.eecs4413.estore.model.Item;
 import ca.yorku.eecs4413.estore.model.NewItem;
+import ca.yorku.eecs4413.estore.model.User;
 
 /**
- * Admin inventory (A11, A12, T39): changing an item's stock and adding products. Every stock
- * change writes an {@code inventory_log} row in the same transaction, naming the admin.
+ * Admin inventory (A10–A12, T39, T40): changing an item's stock, adding products, and each
+ * item's stock history. Every stock change writes an {@code inventory_log} row in the same
+ * transaction, naming the admin.
  */
 @Service
 public class InventoryService {
@@ -23,11 +29,40 @@ public class InventoryService {
     private final ItemDao itemDao;
     private final InventoryLogDao inventoryLogDao;
     private final CategoryDao categoryDao;
+    private final UserDao userDao;
 
-    public InventoryService(ItemDao itemDao, InventoryLogDao inventoryLogDao, CategoryDao categoryDao) {
+    public InventoryService(ItemDao itemDao, InventoryLogDao inventoryLogDao, CategoryDao categoryDao,
+            UserDao userDao) {
         this.itemDao = itemDao;
         this.inventoryLogDao = inventoryLogDao;
         this.categoryDao = categoryDao;
+        this.userDao = userDao;
+    }
+
+    /**
+     * One page of an item's stock history (A10), newest first: its initial stock, admin restocks
+     * and adjustments, and sales. Works on hidden items too. Each admin on the page is looked up
+     * once, however many of the changes they made.
+     *
+     * @throws NotFoundException   if there is no such item
+     * @throws BadRequestException if the paging parameters are out of range
+     */
+    public PageResult<StockChange> stockHistory(long itemId, int page, int size) {
+        int offset = PageResult.checkParameters(page, size);
+        if (itemDao.findById(itemId).isEmpty()) {
+            throw itemNotFound(itemId);
+        }
+        List<InventoryLogEntry> entries = inventoryLogDao.findByItemId(itemId, size, offset);
+        Map<Long, User> admins = new HashMap<>();
+        entries.stream()
+                .map(InventoryLogEntry::changedBy)
+                .filter(Objects::nonNull)
+                .distinct()
+                .forEach(id -> userDao.findById(id).ifPresent(u -> admins.put(id, u)));
+        List<StockChange> changes = entries.stream()
+                .map(e -> new StockChange(e, e.changedBy() == null ? null : admins.get(e.changedBy())))
+                .toList();
+        return new PageResult<>(changes, page, size, inventoryLogDao.countByItemId(itemId));
     }
 
     /**
