@@ -89,6 +89,19 @@ docker compose up --build
 
 **Port already in use?** Another app is using 5173, 8080 or 5433. Stop it, or change the left-hand number of that service's `ports:` entry in your own copy of `docker-compose.yml` and don't commit that change.
 
+### Production (Docker)
+
+[`docker-compose.prod.yml`](docker-compose.prod.yml) runs the built app the way it is deployed: nginx serves the React build and forwards `/api` and `/images` to the backend, so the site is one origin. Only nginx is published; Postgres, the backend and the payment service stay inside the Compose network. It uses the same `.env` as development, with its own project name and database volume, so it never touches your development data.
+
+```bash
+docker compose -f docker-compose.prod.yml up --build -d   # website on http://localhost
+docker compose -f docker-compose.prod.yml ps              # every service should say (healthy)
+docker compose -f docker-compose.prod.yml down            # stop (the database is kept)
+docker compose -f docker-compose.prod.yml down -v         # stop and delete the database (re-seeded on next start)
+```
+
+Flyway creates the schema and seed data on the first start. Optional settings: `HTTP_PORT` (default 80), `PUBLIC_URL`, and `BACKEND_PROFILE=cloud` once the site is behind HTTPS, so the login cookie is sent over HTTPS only (see [`.env.example`](.env.example)).
+
 ### Environment variables
 
 All configuration comes from one git-ignored `.env` file in the repo root. Copy [`.env.example`](.env.example) and fill in your own values; nobody shares passwords, and each teammate generates their own.
