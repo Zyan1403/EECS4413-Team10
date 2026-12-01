@@ -191,3 +191,34 @@
   background: var(--floor-gold);
   color: var(--floor-panel);
 }
+
+/* ---- Sound demos (T72) ---- */
+
+/* A section button with its ♪ sound-demo button joined on the right. */
+.shopfloor__section-group {
+  display: inline-flex;
+}
+
+.shopfloor__section-group .shopfloor__section-button {
+  border-right-width: 0;
+}
+
+/* While a section's demo plays, its instruments bob one scene pixel to the beat. */
+.shopfloor__zone--playing .shopfloor__sprite {
+  animation: shopfloor-bob 0.29s steps(1, end) infinite alternate;
+}
+
+@keyframes shopfloor-bob {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(calc(-1 * var(--px)));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shopfloor__zone--playing .shopfloor__sprite {
+    animation: none;
+  }
+}

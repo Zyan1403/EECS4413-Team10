@@ -10,6 +10,7 @@ Product photos are **not** here. They belong to the catalog data and are served 
 | --- | --- |
 | `shopfloor/` | The shop-floor scene: background, furniture, instrument sprites |
 | `characters/` | People: the player and the shopkeeper |
+| `sounds/` | Sound demos for the shop-floor sections (T72): one short MP3 per section, named by its slug |
 | `source/` | Editable project files (`.pixil`, `.aseprite`, ...). Edit these, then export a PNG. The site never loads them |
 | `licenses/` | License files that came with third-party art |
 
@@ -28,6 +29,7 @@ All sizes are at 1×. The scene is 384×192, and everything else is drawn at the
 | `shopfloor/instruments.png` | 368×304 | Sprite sheet: guitars, basses, keytars, drum kits, keyboards, amps, accessories, posters | LullabyJazz, free with credit; no redistribution (see `licenses/`) |
 | `characters/player-idle.png` | 64×96 | The customer the user plays: Kid01, idle | Franuka, CC BY 4.0 |
 | `characters/shopkeeper-idle.png` | 64×96 | The shopkeeper: Merchant, idle | Franuka, CC BY 4.0 |
+| `sounds/<slug>.mp3` | ~5 s, mono, 96 kbps | Sound demos, one per section in `shopfloor/sections.js` (the pedals clip is `accessories.mp3`); played by `shopfloor/soundDemos.js` | Us: synthesized from scratch by `source/make_sound_demos.py`, no samples |
 
 **Character sheets** are 4×4 grids of 16×24 frames. Each row is one direction, in the order **down, left, right, up**. The 4 frames in a row are the idle animation. The pack also has walk sheets (`*_walk.png`), which we'd need for a walkable character (bonus).
 

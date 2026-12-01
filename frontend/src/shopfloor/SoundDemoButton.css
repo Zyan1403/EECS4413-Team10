@@ -1,0 +1,67 @@
+/*
+ * The sound-demo button: a quiet pixel button (dark with a gold border) that turns gold and
+ * pulses while its demo plays. Colours come from styles/pixel-theme.css.
+ */
+
+.sound-demo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 12px;
+  background: var(--floor-panel);
+  color: var(--floor-text);
+  border: 2px solid var(--floor-gold);
+  box-shadow: var(--floor-shadow);
+  font-family: var(--font-pixel);
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.sound-demo:hover {
+  background: var(--floor-wood);
+}
+
+.sound-demo:active {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0 #000;
+}
+
+.sound-demo--playing,
+.sound-demo--playing:hover {
+  background: var(--floor-gold);
+  color: var(--floor-panel);
+  border-color: #f4d36a;
+}
+
+/* Icon only: a 44×44 square, the smallest comfortable touch target. */
+.sound-demo--compact {
+  justify-content: center;
+  min-width: 44px;
+  padding: 0;
+  box-shadow: none;
+}
+
+.sound-demo__icon {
+  font-size: 18px;
+  line-height: 1;
+}
+
+.sound-demo--playing .sound-demo__icon {
+  animation: sound-demo-pulse 0.6s steps(2, jump-none) infinite;
+}
+
+@keyframes sound-demo-pulse {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sound-demo--playing .sound-demo__icon {
+    animation: none;
+  }
+}

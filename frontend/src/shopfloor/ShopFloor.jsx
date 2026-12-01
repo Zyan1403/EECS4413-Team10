@@ -4,6 +4,8 @@ import { listCategories } from '../api/categories.js'
 import { useAuth } from '../auth/useAuth.js'
 import { DECOR, FRAME_SIDE, SCENE, ZONES } from './scene.js'
 import { SECTIONS, findSection } from './sections.js'
+import SoundDemoButton from './SoundDemoButton.jsx'
+import { usePlayingDemo } from './useSoundDemo.js'
 import './ShopFloor.css'
 
 /**
@@ -14,13 +16,15 @@ import './ShopFloor.css'
  * ("You") signs in, or opens the account page when signed in.
  *
  * Every hotspot is a real link, so the scene works with the keyboard (Tab, Enter) and screen
- * readers. The status bar underneath repeats the sections as buttons. The layout itself is in
- * scene.js; this file only draws it.
+ * readers. The status bar underneath repeats the sections as buttons, each with a ♪ button that
+ * plays the section's sound demo (T72); the section's instruments bob in the scene while it plays.
+ * The layout itself is in scene.js; this file only draws it.
  */
 export default function ShopFloor() {
   const { user } = useAuth()
   const [hoveredId, setHoveredId] = useState(null)
   const [counts, setCounts] = useState({}) // section slug -> number of products
+  const playingSection = usePlayingDemo() // slug of the section whose sound demo is playing
 
   useEffect(() => {
     const controller = new AbortController()
@@ -68,7 +72,13 @@ export default function ShopFloor() {
                 key={zone.id}
                 to={zone.to}
                 aria-label={`${zone.label}: ${zone.blurb}`}
-                className={`shopfloor__zone${zone.id === hoveredId ? ' shopfloor__zone--lit' : ''}`}
+                className={[
+                  'shopfloor__zone',
+                  zone.id === hoveredId && 'shopfloor__zone--lit',
+                  zone.section && zone.section === playingSection && 'shopfloor__zone--playing',
+                ]
+                  .filter(Boolean)
+                  .join(' ')}
                 // Lower on the floor = nearer the viewer = drawn on top; a lit zone goes above all.
                 style={{ '--x': x, '--y': y, '--w': w, '--h': h, zIndex: zone.id === hoveredId ? 500 : y + h }}
                 {...pointAt(zone.id)}
@@ -93,14 +103,15 @@ export default function ShopFloor() {
           {SECTIONS.map((section) => {
             const zone = zones.find((z) => z.section === section.slug)
             return (
-              <Link
-                key={section.slug}
-                to={`/catalog?category=${section.slug}`}
-                className={`shopfloor__section-button${zone?.id === hoveredId ? ' shopfloor__section-button--lit' : ''}`}
-                {...(zone ? pointAt(zone.id) : {})}
-              >
-                {section.short}
-              </Link>
+              <span key={section.slug} className="shopfloor__section-group" {...(zone ? pointAt(zone.id) : {})}>
+                <Link
+                  to={`/catalog?category=${section.slug}`}
+                  className={`shopfloor__section-button${zone?.id === hoveredId ? ' shopfloor__section-button--lit' : ''}`}
+                >
+                  {section.short}
+                </Link>
+                <SoundDemoButton slug={section.slug} sectionLabel={section.label} compact />
+              </span>
             )
           })}
         </nav>

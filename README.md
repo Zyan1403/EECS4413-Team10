@@ -216,4 +216,5 @@ All errors use one shape:
   - Characters: [Fantasy RPG – Medieval townsfolk](https://franuka.itch.io/) by [Franuka](https://twitter.com/franuka_art), licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
   - Instruments sprite sheet: [Instrument and More](https://lullabyjazz.itch.io/insturment-and-more) by LullabyJazz
   - Counter: [SOURCE TO BE ADDED]
+- Sound demos: synthesized by the team (`frontend/src/assets/source/make_sound_demos.py`), no third-party samples
 - Fonts: [FONT NAME], via Google Fonts
