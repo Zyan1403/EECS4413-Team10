@@ -1,7 +1,7 @@
 import { Link } from 'react-router'
 import { formatMoney } from '../../format.js'
 import ProductImage from './ProductImage.jsx'
-import StockLabel from './StockLabel.jsx'
+import StockLabel, { AlmostGoneTag } from './StockLabel.jsx'
 
 /**
  * One product in the catalog grid (C09, C10): picture, brand, name, price and stock. The whole
@@ -14,7 +14,10 @@ export default function ProductCard({ item }) {
   return (
     <li className="product-card">
       <Link to={`/items/${item.id}`} className="product-card__link">
-        <ProductImage item={item} className="product-card__image" size={200} />
+        <span className="product-card__media">
+          <ProductImage item={item} className="product-card__image" size={200} />
+          <AlmostGoneTag quantity={item.quantity} />
+        </span>
         <span className="product-card__brand">{item.brand}</span>
         <span className="product-card__name">{item.name}</span>
         <span className="product-card__price">{formatMoney(item.price)}</span>

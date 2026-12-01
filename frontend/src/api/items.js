@@ -27,6 +27,17 @@ export function getFacets({ category, brand } = {}, options) {
   return api.get('/items/facets' + queryString({ category, brand }), options)
 }
 
+/**
+ * GET /api/items/bestsellers: the shop floor's bestsellers shelf (bonus B07). In-stock products,
+ * most units sold first; products that never sold fill any places left, with unitsSold 0.
+ *
+ * @param {{ limit?: number }} [params] limit: 1 to 12, default 6
+ * @returns {Promise<object[]>} ItemSummary objects (see listItems) with a `unitsSold` number
+ */
+export function listBestsellers({ limit } = {}, options) {
+  return api.get('/items/bestsellers' + queryString({ limit }), options)
+}
+
 /** GET /api/items/{id}: one product, including the quantity in stock. */
 export function getItem(id, options) {
   return api.get(`/items/${encodeURIComponent(id)}`, options)

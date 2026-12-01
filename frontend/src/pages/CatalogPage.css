@@ -179,6 +179,12 @@
   color: var(--floor-text);
 }
 
+/* The picture, with the "Almost gone" tag pinned to its corner. */
+.product-card__media {
+  position: relative;
+  display: block;
+}
+
 .product-card__image {
   display: block;
   width: 100%;

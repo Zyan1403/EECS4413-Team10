@@ -1,11 +1,14 @@
 package ca.yorku.eecs4413.estore.controller;
 
+import java.util.List;
+
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import ca.yorku.eecs4413.estore.controller.dto.BestsellerResponse;
 import ca.yorku.eecs4413.estore.controller.dto.FacetsResponse;
 import ca.yorku.eecs4413.estore.controller.dto.ItemResponse;
 import ca.yorku.eecs4413.estore.controller.dto.ItemSummaryResponse;
@@ -57,6 +60,16 @@ public class ItemController {
     public FacetsResponse facets(@RequestParam(required = false) String category,
             @RequestParam(required = false) String brand) {
         return FacetsResponse.from(catalogService.facets(category, brand));
+    }
+
+    /**
+     * {@code GET /api/items/bestsellers?limit=6}: the shop floor's bestsellers shelf (bonus B07).
+     * Up to {@code limit} (1–12, default 6) in-stock products, most units sold in paid orders
+     * first; products that never sold fill any places left, with {@code unitsSold: 0}.
+     */
+    @GetMapping("/bestsellers")
+    public List<BestsellerResponse> bestsellers(@RequestParam(defaultValue = "6") int limit) {
+        return catalogService.bestsellers(limit).stream().map(BestsellerResponse::from).toList();
     }
 
     /** {@code GET /api/items/{id}}: one product, including the quantity in stock (C18–C20). */

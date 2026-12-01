@@ -22,6 +22,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import ca.yorku.eecs4413.estore.config.JwtConfig;
 import ca.yorku.eecs4413.estore.controller.security.SecurityConfig;
+import ca.yorku.eecs4413.estore.model.Bestseller;
 import ca.yorku.eecs4413.estore.model.Category;
 import ca.yorku.eecs4413.estore.model.Item;
 import ca.yorku.eecs4413.estore.model.ItemFacets;
@@ -177,5 +178,40 @@ class ItemControllerTest {
         mvc.perform(get("/api/items/abc"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error.code").value("BAD_REQUEST"));
+    }
+
+    // ---- GET /api/items/bestsellers ----
+
+    @Test
+    void bestsellersReturnsSixByDefaultWithUnitsSold() throws Exception {
+        when(catalogService.bestsellers(6)).thenReturn(List.of(new Bestseller(GUITAR, 3)));
+
+        mvc.perform(get("/api/items/bestsellers"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(1))
+                .andExpect(jsonPath("$[0].sku").value("GTR-001"))
+                .andExpect(jsonPath("$[0].quantity").value(4))
+                .andExpect(jsonPath("$[0].category.slug").value("guitars"))
+                .andExpect(jsonPath("$[0].unitsSold").value(3));
+    }
+
+    @Test
+    void bestsellersUsesTheLimitAndWorksSignedOut() throws Exception {
+        when(catalogService.bestsellers(3)).thenReturn(List.of());
+
+        mvc.perform(get("/api/items/bestsellers").param("limit", "3"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isEmpty());
+    }
+
+    @Test
+    void bestsellersWithABadLimitIs400() throws Exception {
+        when(catalogService.bestsellers(50)).thenThrow(new BadRequestException("limit: must be between 1 and 12",
+                List.of(new FieldProblem("limit", "must be between 1 and 12"))));
+
+        mvc.perform(get("/api/items/bestsellers").param("limit", "50"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.code").value("VALIDATION_FAILED"))
+                .andExpect(jsonPath("$.error.details[0].field").value("limit"));
     }
 }

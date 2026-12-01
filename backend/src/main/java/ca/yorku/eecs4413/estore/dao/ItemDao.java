@@ -3,6 +3,7 @@ package ca.yorku.eecs4413.estore.dao;
 import java.util.List;
 import java.util.Optional;
 
+import ca.yorku.eecs4413.estore.model.Bestseller;
 import ca.yorku.eecs4413.estore.model.Item;
 import ca.yorku.eecs4413.estore.model.ItemSearch;
 import ca.yorku.eecs4413.estore.model.ItemSort;
@@ -34,6 +35,13 @@ public interface ItemDao {
      * (ignoring case). Items without a model are left out.
      */
     List<String> findModels(ItemSearch search);
+
+    /**
+     * Up to {@code limit} in-stock catalog items, best sellers first: most units in paid orders,
+     * then the newest. Items that never sold fill any places left, so the list is only short when
+     * the catalog is.
+     */
+    List<Bestseller> findBestsellers(int limit);
 
     /** The item with this id, hidden or not, or empty if there is none. */
     Optional<Item> findById(long id);
