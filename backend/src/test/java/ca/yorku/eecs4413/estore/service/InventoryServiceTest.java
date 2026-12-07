@@ -8,10 +8,13 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -23,10 +26,12 @@ import org.springframework.dao.DuplicateKeyException;
 import ca.yorku.eecs4413.estore.dao.CategoryDao;
 import ca.yorku.eecs4413.estore.dao.InventoryLogDao;
 import ca.yorku.eecs4413.estore.dao.ItemDao;
+import ca.yorku.eecs4413.estore.dao.UserDao;
 import ca.yorku.eecs4413.estore.model.Category;
 import ca.yorku.eecs4413.estore.model.InventoryLogEntry;
 import ca.yorku.eecs4413.estore.model.Item;
 import ca.yorku.eecs4413.estore.model.NewItem;
+import ca.yorku.eecs4413.estore.model.User;
 
 /** Admin stock changes and new products, with the DAOs mocked. */
 class InventoryServiceTest {
@@ -37,6 +42,7 @@ class InventoryServiceTest {
     private ItemDao itemDao;
     private InventoryLogDao inventoryLogDao;
     private CategoryDao categoryDao;
+    private UserDao userDao;
     private InventoryService service;
 
     private static Item item(long id, int quantity) {
@@ -55,7 +61,8 @@ class InventoryServiceTest {
         itemDao = mock(ItemDao.class);
         inventoryLogDao = mock(InventoryLogDao.class);
         categoryDao = mock(CategoryDao.class);
-        service = new InventoryService(itemDao, inventoryLogDao, categoryDao);
+        userDao = mock(UserDao.class);
+        service = new InventoryService(itemDao, inventoryLogDao, categoryDao, userDao);
     }
 
     private InventoryLogEntry loggedEntry() {
@@ -220,5 +227,64 @@ class InventoryServiceTest {
         assertThatThrownBy(() -> service.addItem(newItem(1, null, null), ADMIN_ID))
                 .isInstanceOf(ConflictException.class);
         verify(inventoryLogDao, never()).insert(any());
+    }
+
+    // ---- stockHistory ----
+
+    private static final User ADMIN = new User(ADMIN_ID, "admin@example.com", "hash", "Store", "Admin", null,
+            "ADMIN", null, null);
+
+    private static InventoryLogEntry logEntry(long id, int change, int after, String reason, Long orderId,
+            Long changedBy) {
+        return new InventoryLogEntry(id, 5L, change, after, reason, orderId, changedBy, null,
+                Instant.parse("2026-11-0" + id + "T10:00:00Z"));
+    }
+
+    @Test
+    void historyPagesNewestFirstAndAttachesAdmins() {
+        when(itemDao.findById(5L)).thenReturn(Optional.of(item(5L, 8)));
+        List<InventoryLogEntry> entries = List.of(
+                logEntry(4, -2, 8, "SALE", 50L, null),
+                logEntry(3, 5, 10, "RESTOCK", null, ADMIN_ID),
+                logEntry(2, -1, 5, "ADJUSTMENT", null, ADMIN_ID));
+        when(inventoryLogDao.findByItemId(5L, 3, 3)).thenReturn(entries);
+        when(inventoryLogDao.countByItemId(5L)).thenReturn(7L);
+        when(userDao.findById(ADMIN_ID)).thenReturn(Optional.of(ADMIN));
+
+        PageResult<StockChange> page = service.stockHistory(5L, 1, 3);
+
+        assertThat(page.content()).extracting(StockChange::entry).containsExactlyElementsOf(entries);
+        assertThat(page.content()).extracting(StockChange::changedBy).containsExactly(null, ADMIN, ADMIN);
+        assertThat(page.totalElements()).isEqualTo(7);
+        assertThat(page.totalPages()).isEqualTo(3);
+        // The same admin on two lines is looked up once.
+        verify(userDao, times(1)).findById(ADMIN_ID);
+    }
+
+    @Test
+    void historyOfDeletedAdminShowsNoAdmin() {
+        when(itemDao.findById(5L)).thenReturn(Optional.of(item(5L, 3)));
+        when(inventoryLogDao.findByItemId(5L, 20, 0)).thenReturn(List.of(logEntry(1, 3, 3, "INITIAL", null, 9L)));
+        when(userDao.findById(9L)).thenReturn(Optional.empty());
+
+        assertThat(service.stockHistory(5L, 0, 20).content().get(0).changedBy()).isNull();
+    }
+
+    @Test
+    void historyOfUnknownItemIs404() {
+        when(itemDao.findById(99L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.stockHistory(99L, 0, 20))
+                .isInstanceOf(NotFoundException.class).hasMessage("Item 99 not found");
+        verify(inventoryLogDao, never()).findByItemId(anyLong(), anyInt(), anyInt());
+    }
+
+    @Test
+    void historyWithBadPagingIsRejected() {
+        assertThatThrownBy(() -> service.stockHistory(5L, -1, 20))
+                .isInstanceOf(BadRequestException.class).hasMessage("page: must be 0 or more");
+        assertThatThrownBy(() -> service.stockHistory(5L, 0, 101))
+                .isInstanceOf(BadRequestException.class);
+        verify(inventoryLogDao, never()).findByItemId(anyLong(), anyInt(), anyInt());
     }
 }

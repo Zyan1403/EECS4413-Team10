@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { listCategories } from '../../api/categories.js'
 import { listItems } from '../../api/items.js'
@@ -6,6 +6,7 @@ import AddItemForm from '../../components/admin/AddItemForm.jsx'
 import { wholeNumberParam } from '../../components/admin/adminHelpers.js'
 import Pager from '../../components/admin/Pager.jsx'
 import StockAdjuster from '../../components/admin/StockAdjuster.jsx'
+import StockHistory from '../../components/admin/StockHistory.jsx'
 import { formatMoney } from '../../format.js'
 
 const PAGE_SIZE = 20
@@ -13,8 +14,8 @@ const PAGE_SIZE = 20
 const LOW_STOCK = 3
 
 /**
- * Inventory (A11, A12): every product with its stock level, which can be raised or lowered in
- * place, and a form to add a new product. Searchable by keyword and filterable by section; the
+ * Inventory (A10-A12): every product with its stock level, which can be raised or lowered in
+ * place, its stock history, and a form to add a new product. Searchable by keyword and filterable by section; the
  * search, section and page are kept in the URL (/admin/inventory?q=fender&category=guitars).
  */
 export default function InventoryPage() {
@@ -31,6 +32,8 @@ export default function InventoryPage() {
 
   const [adding, setAdding] = useState(false)
   const [added, setAdded] = useState(null) // the product just added, for the confirmation
+  const [historyFor, setHistoryFor] = useState(null) // id of the product whose history is open
+  const [stockChanges, setStockChanges] = useState(0) // bumped after each adjustment, to reload the history
 
   useEffect(() => {
     const controller = new AbortController()
@@ -72,6 +75,7 @@ export default function InventoryPage() {
 
   /** Shows a product's new stock level without reloading the whole page. */
   function replaceItem(updated) {
+    setStockChanges((count) => count + 1)
     setResult((current) => ({
       ...current,
       data: {
@@ -123,7 +127,8 @@ export default function InventoryPage() {
             </thead>
             <tbody>
               {data.content.map((item) => (
-                <tr key={item.id}>
+                <Fragment key={item.id}>
+                <tr>
                   <td className="inventory-table__sku">{item.sku}</td>
                   <td>
                     <Link to={`/items/${item.id}`}>{item.name}</Link>
@@ -138,8 +143,25 @@ export default function InventoryPage() {
                   </td>
                   <td>
                     <StockAdjuster item={item} onAdjusted={replaceItem} />
+                    <button
+                      type="button"
+                      className="button stock-history__toggle"
+                      aria-expanded={historyFor === item.id}
+                      aria-controls={`stock-history-${item.id}`}
+                      onClick={() => setHistoryFor(historyFor === item.id ? null : item.id)}
+                    >
+                      {historyFor === item.id ? 'Hide history' : 'History'}
+                    </button>
                   </td>
                 </tr>
+                {historyFor === item.id && (
+                  <tr id={`stock-history-${item.id}`} className="stock-history__row">
+                    <td colSpan={6}>
+                      <StockHistory itemId={item.id} version={stockChanges} />
+                    </td>
+                  </tr>
+                )}
+                </Fragment>
               ))}
             </tbody>
           </table>
