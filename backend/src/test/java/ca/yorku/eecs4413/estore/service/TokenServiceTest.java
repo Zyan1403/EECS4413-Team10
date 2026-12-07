@@ -8,6 +8,10 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
+import org.springframework.security.oauth2.jwt.JwsHeader;
+import org.springframework.security.oauth2.jwt.JwtClaimsSet;
+import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 
 import ca.yorku.eecs4413.estore.config.JwtConfig;
 import ca.yorku.eecs4413.estore.model.User;
@@ -60,5 +64,43 @@ class TokenServiceTest {
     void garbageIsRefusedWithoutThrowing() {
         assertThat(tokens.verify("not-a-jwt")).isEmpty();
         assertThat(tokens.verify("")).isEmpty();
+    }
+
+    @Test
+    void correctlySignedTokenFromAnotherIssuerIsRefused() {
+        Instant now = Instant.now();
+        JwtClaimsSet claims = JwtClaimsSet.builder()
+                .issuer("some-other-app")
+                .subject("1")
+                .claim("email", "admin@example.com")
+                .claim("role", "ADMIN")
+                .issuedAt(now)
+                .expiresAt(now.plus(Duration.ofHours(1)))
+                .build();
+        String token = jwt.jwtEncoder().encode(JwtEncoderParameters.from(
+                JwsHeader.with(MacAlgorithm.HS256).build(), claims)).getTokenValue();
+
+        assertThat(tokens.verify(token)).isEmpty();
+    }
+
+    @Test
+    void tokenWhoseSubjectIsNotAUserIdIsRefusedWithoutThrowing() {
+        Instant now = Instant.now();
+        JwtClaimsSet claims = JwtClaimsSet.builder()
+                .issuer("estore")
+                .subject("not-a-number")
+                .claim("role", "ADMIN")
+                .issuedAt(now)
+                .expiresAt(now.plus(Duration.ofHours(1)))
+                .build();
+        String token = jwt.jwtEncoder().encode(JwtEncoderParameters.from(
+                JwsHeader.with(MacAlgorithm.HS256).build(), claims)).getTokenValue();
+
+        assertThat(tokens.verify(token)).isEmpty();
+    }
+
+    @Test
+    void validForIsTheConfiguredLifetime() {
+        assertThat(tokens.validFor()).isEqualTo(Duration.ofHours(2));
     }
 }

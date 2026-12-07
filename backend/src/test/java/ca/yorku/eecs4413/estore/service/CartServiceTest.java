@@ -150,6 +150,25 @@ class CartServiceTest {
     }
 
     @Test
+    void addItemIgnoresOtherProductsAlreadyInTheCart() {
+        savedCart(saved(2L, 5));
+
+        cartService.addItem(USER, 1L, 2);
+
+        verify(cartDao).setQuantity(USER, 1L, 2);
+    }
+
+    @Test
+    void productThatSoldOutAfterAddingSaysOutOfStockWithoutMentioningTheCart() {
+        savedCart(saved(3L, 1));
+
+        assertThatThrownBy(() -> cartService.addItem(USER, 3L, 1))
+                .isInstanceOf(OutOfStockException.class)
+                .hasMessage("Blues Junior is out of stock");
+        verify(cartDao, never()).setQuantity(anyLong(), anyLong(), anyInt());
+    }
+
+    @Test
     void addItemRejectsASoldOutProduct() {
         assertThatThrownBy(() -> cartService.addItem(USER, 3L, 1))
                 .isInstanceOf(ConflictException.class)

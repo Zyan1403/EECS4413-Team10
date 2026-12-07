@@ -87,6 +87,31 @@ class HttpPaymentGatewayTest {
     }
 
     @Test
+    void savedCardRejectedAs400CountsAsDeclined() {
+        server.expect(requestTo(URL)).andRespond(withBadRequest());
+
+        PaymentResult result = gateway.authorize(PaymentRequest.savedCard("Sam Lee", "tok_bad", new BigDecimal("10.00")));
+
+        assertThat(result).isEqualTo(PaymentResult.denied());
+    }
+
+    @Test
+    void emptyAnswerMeansUnavailable() {
+        server.expect(requestTo(URL)).andRespond(withSuccess());
+
+        assertThatThrownBy(() -> gateway.authorize(typed())).isInstanceOf(PaymentUnavailableException.class);
+    }
+
+    @Test
+    void unreachableServiceMeansUnavailable() {
+        server.expect(requestTo(URL)).andRespond(request -> {
+            throw new java.net.ConnectException("Connection refused");
+        });
+
+        assertThatThrownBy(() -> gateway.authorize(typed())).isInstanceOf(PaymentUnavailableException.class);
+    }
+
+    @Test
     void serverErrorMeansUnavailable() {
         server.expect(requestTo(URL)).andRespond(withServerError());
 

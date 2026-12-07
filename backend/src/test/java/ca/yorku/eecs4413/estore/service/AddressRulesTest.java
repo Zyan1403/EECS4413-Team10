@@ -19,6 +19,37 @@ class AddressRulesTest {
     }
 
     @Test
+    void textIsTrimmedAndBlankCountryAndPhoneGetDefaults() {
+        AddressDetails typed = new AddressDetails("  Sam Lee ", " 12 Maple Ave ", " Toronto ", " ON ", "  ",
+                " M4B 1B3 ", "   ");
+
+        var saved = AddressRules.toDefaultAddress(7L, 2L, "BILLING", typed, "Ignored Name");
+
+        assertThat(saved.id()).isEqualTo(7L);
+        assertThat(saved.userId()).isEqualTo(2L);
+        assertThat(saved.kind()).isEqualTo("BILLING");
+        assertThat(saved.fullName()).isEqualTo("Sam Lee");
+        assertThat(saved.street()).isEqualTo("12 Maple Ave");
+        assertThat(saved.city()).isEqualTo("Toronto");
+        assertThat(saved.province()).isEqualTo("ON");
+        assertThat(saved.country()).isEqualTo("Canada");
+        assertThat(saved.postalCode()).isEqualTo("M4B 1B3");
+        assertThat(saved.phone()).isNull();
+        assertThat(saved.isDefault()).isTrue();
+    }
+
+    @Test
+    void givenCountryIsKeptAndNoNameUsesTheCustomersOwn() {
+        AddressDetails typed = new AddressDetails(null, "1 Main St", "Buffalo", "NY", " USA ", "14201", "716-555-0100");
+
+        var saved = AddressRules.toDefaultAddress(null, 2L, "SHIPPING", typed, "Sam Lee");
+
+        assertThat(saved.country()).isEqualTo("USA");
+        assertThat(saved.fullName()).isEqualTo("Sam Lee");
+        assertThat(saved.phone()).isEqualTo("716-555-0100");
+    }
+
+    @Test
     void cuttingCountsCharactersTheWayTheDatabaseDoes() {
         String emoji = "🎸"; // one character, two Java chars
 

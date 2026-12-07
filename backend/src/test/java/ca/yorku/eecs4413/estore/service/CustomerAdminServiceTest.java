@@ -64,6 +64,14 @@ class CustomerAdminServiceTest {
     }
 
     @Test
+    void noSearchTextListsEveryone() {
+        when(userDao.search(null, 20, 0)).thenReturn(List.of(SAM));
+        when(userDao.count(null)).thenReturn(1L);
+
+        assertThat(service.searchCustomers(null, 0, 20).content()).containsExactly(SAM);
+    }
+
+    @Test
     void badSearchParametersAreRejected() {
         assertThatThrownBy(() -> service.searchCustomers(null, -1, 20))
                 .isInstanceOf(BadRequestException.class).hasMessage("page: must be 0 or more");

@@ -112,6 +112,15 @@ class SalesHistoryServiceTest {
     }
 
     @Test
+    void onlyOneEndOfTheRangeIsAllowed() {
+        service.salesHistory(null, null, NOV_30, null, 0, 20);
+        service.salesHistory(null, null, null, NOV_1, 0, 20);
+
+        verify(orderDao).search(null, null, NOV_30, null, 20, 0);
+        verify(orderDao).search(null, null, null, NOV_1, 20, 0);
+    }
+
+    @Test
     void oneDayRangeIsAllowed() {
         service.salesHistory(null, null, NOV_1, NOV_1, 0, 20);
 
