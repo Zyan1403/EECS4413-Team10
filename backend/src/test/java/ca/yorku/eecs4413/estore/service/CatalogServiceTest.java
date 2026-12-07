@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
 import ca.yorku.eecs4413.estore.dao.ItemDao;
+import ca.yorku.eecs4413.estore.model.Bestseller;
 import ca.yorku.eecs4413.estore.model.Category;
 import ca.yorku.eecs4413.estore.model.Item;
 import ca.yorku.eecs4413.estore.model.ItemFacets;
@@ -183,5 +184,34 @@ class CatalogServiceTest {
 
         assertThatThrownBy(() -> catalogService.getItem(2L))
                 .isInstanceOf(NotFoundException.class);
+    }
+
+    // ---- Bestsellers ----
+
+    @Test
+    void bestsellersComeStraightFromTheDao() {
+        List<Bestseller> shelf = List.of(new Bestseller(GUITAR, 3));
+        when(itemDao.findBestsellers(6)).thenReturn(shelf);
+
+        assertThat(catalogService.bestsellers(6)).isEqualTo(shelf);
+    }
+
+    @Test
+    void bestsellersAcceptsOneToTwelve() {
+        catalogService.bestsellers(1);
+        catalogService.bestsellers(12);
+
+        verify(itemDao).findBestsellers(1);
+        verify(itemDao).findBestsellers(12);
+    }
+
+    @Test
+    void bestsellersRefusesALimitOutOfRange() {
+        for (int limit : new int[] { 0, -1, 13 }) {
+            assertThatThrownBy(() -> catalogService.bestsellers(limit))
+                    .isInstanceOf(BadRequestException.class)
+                    .hasMessage("limit: must be between 1 and 12");
+        }
+        verify(itemDao, never()).findBestsellers(anyInt());
     }
 }

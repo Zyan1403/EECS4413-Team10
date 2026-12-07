@@ -1,0 +1,190 @@
+/*
+ * The bestsellers button and shelf (BestsellersShelf.jsx). Colours and fonts come from
+ * styles/pixel-theme.css; the dialog sits inside .pixel-theme in the page, so it inherits them.
+ */
+
+.bestsellers__open {
+  flex-shrink: 0;
+  gap: 6px;
+  box-shadow: 2px 2px 0 #000;
+}
+
+/* The <dialog> is only the frame: no padding, so a click on it is a click outside the panel. */
+.bestsellers {
+  width: min(760px, calc(100vw - 24px));
+  max-height: calc(100dvh - 48px);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--floor-text);
+  overflow: visible;
+}
+
+.bestsellers::backdrop {
+  background: rgb(0 0 0 / 60%);
+}
+
+.bestsellers__panel {
+  max-height: calc(100dvh - 48px);
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 16px 18px 20px;
+  background: var(--floor-panel);
+  border: 4px solid var(--floor-gold);
+  box-shadow: var(--floor-shadow);
+}
+
+.bestsellers__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.bestsellers__header h2 {
+  margin: 0;
+  font-family: var(--font-pixel-title);
+  font-size: 16px;
+  line-height: 1.4;
+  color: var(--floor-gold-light);
+}
+
+.bestsellers__close {
+  min-width: 44px;
+  padding: 0;
+  font-size: 18px;
+}
+
+.bestsellers__intro {
+  margin: 6px 0 14px;
+  color: var(--floor-muted);
+}
+
+.bestsellers__message {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 16px 0;
+}
+
+.bestsellers__message p {
+  margin: 0;
+}
+
+/* Three across, two on narrow screens. */
+.bestsellers__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(190px, 40vw), 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bestsellers__grid > li {
+  display: flex;
+}
+
+.bestsellers__card {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px;
+  background: var(--floor-wood);
+  color: var(--floor-text);
+  border: 3px solid var(--floor-trim);
+  text-decoration: none;
+  transition:
+    transform 120ms steps(2),
+    border-color 120ms steps(2);
+}
+
+/* Lifts and glows like a hovered section on the shop floor. */
+.bestsellers__card:hover,
+.bestsellers__card:focus-visible {
+  transform: translateY(-3px);
+  border-color: var(--floor-gold);
+  color: var(--floor-text);
+}
+
+.bestsellers__media {
+  position: relative;
+  display: block;
+}
+
+.bestsellers__image {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  height: auto;
+  object-fit: contain;
+  background: var(--floor-text);
+}
+
+.bestsellers__image--missing {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--floor-panel);
+  border: 2px dashed var(--floor-trim);
+  box-sizing: border-box;
+  color: var(--floor-muted);
+  font-family: var(--font-pixel-title);
+  font-size: 11px;
+  text-transform: uppercase;
+}
+
+.bestsellers__badge {
+  align-self: flex-start;
+  margin-top: 4px;
+  padding: 3px 6px;
+  border: 2px solid var(--floor-gold);
+  font-size: 13px;
+  color: var(--floor-gold-light);
+}
+
+.bestsellers__badge--top {
+  background: var(--floor-gold);
+  color: var(--floor-panel);
+}
+
+.bestsellers__brand {
+  font-size: 13px;
+  color: var(--floor-muted);
+}
+
+.bestsellers__name {
+  font-size: 16px;
+  line-height: 1.25;
+}
+
+.bestsellers__price {
+  margin-top: auto;
+  padding-top: 4px;
+  font-family: var(--font-pixel-title);
+  font-size: 12px;
+  color: var(--floor-gold-light);
+}
+
+.bestsellers__stock {
+  font-size: 13px;
+  color: var(--floor-muted);
+}
+
+.bestsellers__stock--low {
+  color: #ffb74d;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bestsellers__card {
+    transition: none;
+  }
+
+  .bestsellers__card:hover,
+  .bestsellers__card:focus-visible {
+    transform: none;
+  }
+}

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { listCategories } from '../api/categories.js'
 import { useAuth } from '../auth/useAuth.js'
+import BestsellersShelf from './BestsellersShelf.jsx'
 import { DECOR, FRAME_SIDE, SCENE, ZONES } from './scene.js'
 import { SECTIONS, findSection } from './sections.js'
 import SoundDemoButton from './SoundDemoButton.jsx'
@@ -18,6 +19,7 @@ import './ShopFloor.css'
  * Every hotspot is a real link, so the scene works with the keyboard (Tab, Enter) and screen
  * readers. The status bar underneath repeats the sections as buttons, each with a ♪ button that
  * plays the section's sound demo (T72); the section's instruments bob in the scene while it plays.
+ * The "★ Bestsellers" button there opens the bestsellers shelf (T64, BestsellersShelf.jsx).
  * The layout itself is in scene.js; this file only draws it.
  */
 export default function ShopFloor() {
@@ -99,6 +101,7 @@ export default function ShopFloor() {
           <span className="shopfloor__status-title">{hovered ? hovered.label : 'Welcome in! Have a look around.'}</span>
           <span>{hovered ? hovered.blurb : 'Point at a section of the shop to see what is there, then click to browse.'}</span>
         </p>
+        <BestsellersShelf />
         <nav aria-label="Store sections" className="shopfloor__sections">
           {SECTIONS.map((section) => {
             const zone = zones.find((z) => z.section === section.slug)

@@ -85,3 +85,20 @@
   background: var(--floor-wood);
   color: var(--floor-text);
 }
+
+/* "Almost gone" (B08): a small orange tag pinned to the top-left corner of a product's picture.
+   Its parent needs position: relative. */
+.almost-gone-tag {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  padding: 4px 6px;
+  background: #ffb74d;
+  color: #2b1d14;
+  border: 2px solid #000;
+  font-family: var(--font-pixel-title);
+  font-size: 9px;
+  line-height: 1;
+  text-transform: uppercase;
+  pointer-events: none;
+}

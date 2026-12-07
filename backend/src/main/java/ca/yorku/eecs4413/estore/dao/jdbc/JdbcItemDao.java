@@ -8,6 +8,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 
 import ca.yorku.eecs4413.estore.dao.ItemDao;
+import ca.yorku.eecs4413.estore.model.Bestseller;
 import ca.yorku.eecs4413.estore.model.Category;
 import ca.yorku.eecs4413.estore.model.Item;
 import ca.yorku.eecs4413.estore.model.ItemSearch;
@@ -24,11 +25,29 @@ public class JdbcItemDao implements ItemDao {
             LEFT JOIN categories parent ON parent.id = c.parent_id
             """;
 
-    private static final String SELECT_ITEM = """
-            SELECT i.id, i.sku, i.name, i.description, i.brand, i.model, i.price, i.quantity, i.image_url,
+    private static final String ITEM_COLUMNS = """
+            i.id, i.sku, i.name, i.description, i.brand, i.model, i.price, i.quantity, i.image_url,
                    c.id AS category_id, c.parent_id AS category_parent_id, c.name AS category_name,
                    c.slug AS category_slug, c.sort_order AS category_sort_order
-            """ + FROM_ITEMS;
+            """;
+
+    private static final String SELECT_ITEM = "SELECT " + ITEM_COLUMNS + FROM_ITEMS;
+
+    /**
+     * Units sold per item, counting paid orders only (a denied or cancelled order sold nothing).
+     * Items that never sold get 0, so they still come back, after every item that did.
+     */
+    private static final String FIND_BESTSELLERS = "SELECT " + ITEM_COLUMNS
+            + ", coalesce(sold.units, 0) AS units_sold " + FROM_ITEMS + """
+            LEFT JOIN (SELECT oi.item_id, SUM(oi.quantity) AS units
+                       FROM order_items oi
+                       JOIN orders o ON o.id = oi.order_id
+                       WHERE o.status = 'PAID'
+                       GROUP BY oi.item_id) sold ON sold.item_id = i.id
+            WHERE i.active AND i.quantity > 0
+            ORDER BY units_sold DESC, i.created_at DESC, i.id DESC
+            LIMIT ?
+            """;
 
     /** The text a keyword is looked for in. {@code model} may be NULL, so it is coalesced. */
     private static final String SEARCHABLE_TEXT =
@@ -95,6 +114,12 @@ public class JdbcItemDao implements ItemDao {
         params.add(offset);
         return jdbc.query(SELECT_ITEM + where.sql() + orderBy(sort) + " LIMIT ? OFFSET ?",
                 ITEM_ROW_MAPPER, params.toArray());
+    }
+
+    @Override
+    public List<Bestseller> findBestsellers(int limit) {
+        return jdbc.query(FIND_BESTSELLERS,
+                (rs, rowNum) -> new Bestseller(ITEM_ROW_MAPPER.mapRow(rs, rowNum), rs.getInt("units_sold")), limit);
     }
 
     @Override

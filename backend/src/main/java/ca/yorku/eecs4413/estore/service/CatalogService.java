@@ -7,6 +7,7 @@ import java.util.Locale;
 import org.springframework.stereotype.Service;
 
 import ca.yorku.eecs4413.estore.dao.ItemDao;
+import ca.yorku.eecs4413.estore.model.Bestseller;
 import ca.yorku.eecs4413.estore.model.Item;
 import ca.yorku.eecs4413.estore.model.ItemFacets;
 import ca.yorku.eecs4413.estore.model.ItemSearch;
@@ -18,6 +19,9 @@ public class CatalogService {
 
     /** Longest search text accepted, so a huge query can't make a huge SQL statement. */
     static final int MAX_QUERY_LENGTH = 100;
+
+    /** Most products the bestsellers shelf asks for at once. */
+    static final int MAX_BESTSELLERS = 12;
 
     private final ItemDao itemDao;
 
@@ -79,6 +83,22 @@ public class CatalogService {
     public Item getItem(long id) {
         return itemDao.findActiveById(id)
                 .orElseThrow(() -> new NotFoundException("Item " + id + " not found"));
+    }
+
+    /**
+     * The shop floor's bestsellers shelf (bonus B07): up to {@code limit} products that can be
+     * bought now, most units sold first. Products that never sold top the shelf up (newest first),
+     * so it is full even before the first order.
+     *
+     * @throws BadRequestException (VALIDATION_FAILED) if limit is not between 1 and
+     *                             {@link #MAX_BESTSELLERS}
+     */
+    public List<Bestseller> bestsellers(int limit) {
+        if (limit < 1 || limit > MAX_BESTSELLERS) {
+            String message = "must be between 1 and " + MAX_BESTSELLERS;
+            throw new BadRequestException("limit: " + message, List.of(new FieldProblem("limit", message)));
+        }
+        return itemDao.findBestsellers(limit);
     }
 
     /**
