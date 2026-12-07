@@ -1,0 +1,90 @@
+# Production setup: PostgreSQL + Spring Boot backend + mock payment service + nginx serving the
+# built React app. The fallback deliverable if cloud deployment fails, and what runs on AWS.
+#
+#   cp .env.example .env        then fill in DB_PASSWORD and JWT_SECRET
+#   docker compose -f docker-compose.prod.yml up --build -d
+#   website on http://localhost (or http://localhost:$HTTP_PORT)
+#
+# Only nginx is published. The database, backend and payment service are reachable only inside
+# the compose network. Flyway creates the schema and seed data on the backend's first start.
+#
+# A separate project name and volume from docker-compose.yml, so this never touches the
+# development database and both can exist side by side (but not on the same ports).
+
+name: estore-prod
+
+x-logging: &logging
+  # Keep container logs from filling the disk on a long-running server.
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  # ---- PostgreSQL 16 -----------------------------------------------------------------------
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: estore
+      POSTGRES_USER: ${DB_USER:-estore}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is not set. Copy .env.example to .env and fill it in}
+    volumes:
+      # Survives restarts and rebuilds. "docker compose -f docker-compose.prod.yml down -v"
+      # deletes it, and the next start re-seeds a fresh database.
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    logging: *logging
+
+  # ---- Mock payment service (the "bank"; only the backend calls it) -------------------------
+  payment-service:
+    build: ./payment-service
+    restart: unless-stopped
+    logging: *logging
+
+  # ---- Spring Boot backend -----------------------------------------------------------------
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    environment:
+      # docker (default): plain HTTP, e.g. http://localhost or a server without TLS.
+      # cloud: behind HTTPS (e.g. an AWS load balancer); the login cookie becomes Secure, so
+      #        it is only sent over HTTPS. Set BACKEND_PROFILE=cloud in .env for that.
+      SPRING_PROFILES_ACTIVE: ${BACKEND_PROFILE:-docker}
+      # Set explicitly so the cloud profile (which has no default) works with this database too.
+      # Not taken from .env, where DATABASE_URL (if any) is for the backend run from the IDE.
+      DATABASE_URL: jdbc:postgresql://db:5432/estore
+      DB_USER: ${DB_USER:-estore}
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is not set. Copy .env.example to .env and fill it in}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is not set. Copy .env.example to .env and fill it in}
+      # The browser calls the API through nginx on the same origin, so CORS is not really used;
+      # the backend still requires a value. Set it to the public URL, e.g. https://shop.example.com.
+      CORS_ALLOWED_ORIGINS: ${PUBLIC_URL:-http://localhost}
+      PAYMENT_SERVICE_URL: http://payment-service:8081
+    # Healthcheck (GET /api/health, 200 once the database is reachable) is in backend/Dockerfile.
+    depends_on:
+      db:
+        condition: service_healthy
+      payment-service:
+        condition: service_started
+    logging: *logging
+
+  # ---- nginx: the built React app, plus /api and /images forwarded to the backend ----------
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.prod
+    restart: unless-stopped
+    ports:
+      - "${HTTP_PORT:-80}:8080"
+    depends_on:
+      backend:
+        condition: service_healthy
+    logging: *logging
+
+volumes:
+  pgdata:
