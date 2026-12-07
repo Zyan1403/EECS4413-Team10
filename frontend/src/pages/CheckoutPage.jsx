@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { Link, useNavigate } from 'react-router'
 import { getCheckoutPreview, placeOrder } from '../api/checkout.js'
@@ -13,7 +13,9 @@ import CheckoutSignUp from '../components/checkout/CheckoutSignUp.jsx'
 import OrderSummary from '../components/checkout/OrderSummary.jsx'
 import PaymentFailed from '../components/checkout/PaymentFailed.jsx'
 import SavedOrNew from '../components/checkout/SavedOrNew.jsx'
-import { addPrefixed, errorsWithPrefix, fieldErrorsFrom } from '../formErrors.js'
+import FormSummary from '../components/FormSummary.jsx'
+import { addPrefixed, errorsWithPrefix } from '../formErrors.js'
+import { useFormValidation } from '../forms/useFormValidation.js'
 import './CheckoutPage.css'
 
 /**
@@ -66,9 +68,22 @@ function SignedInCheckout() {
   const [address, setAddress] = useState(EMPTY_ADDRESS)
   const [useSavedCard, setUseSavedCard] = useState(true)
   const [card, setCard] = useState(EMPTY_CARD)
-  const [errors, setErrors] = useState({})
-  const [orderError, setOrderError] = useState(null) // the ApiError from "Confirm order"
+  // A denied card or a stock problem from "Confirm order": each has its own message below.
+  const [orderError, setOrderError] = useState(null)
   const [submitting, setSubmitting] = useState(false)
+  const formRef = useRef(null)
+
+  // Only a saved address or card can be used; with nothing saved the fields are the only choice.
+  const savedAddress = useSavedAddress && Boolean(preview?.shippingAddress)
+  const savedCard = useSavedCard && Boolean(preview?.paymentMethod)
+
+  const form = useFormValidation(() => {
+    const found = {}
+    if (!savedAddress) addPrefixed(found, 'shipping', validateAddress(address, { required: true }))
+    if (!savedCard) addPrefixed(found, 'card', validateCard(card, new Date(), { required: true, requireCvv: true }))
+    return found
+  })
+  const { errors } = form
 
   useEffect(() => {
     const controller = new AbortController()
@@ -98,23 +113,10 @@ function SignedInCheckout() {
   if (loadError) return <p role="alert">Could not load checkout: {loadError.message}</p>
   if (!preview) return <p role="status">Loading checkout…</p>
 
-  // Only a saved one can be used; with nothing saved the fields are the only choice.
-  const savedAddress = useSavedAddress && Boolean(preview.shippingAddress)
-  const savedCard = useSavedCard && Boolean(preview.paymentMethod)
-
-  function validate() {
-    const found = {}
-    if (!savedAddress) addPrefixed(found, 'shipping', validateAddress(address, { required: true }))
-    if (!savedCard) addPrefixed(found, 'card', validateCard(card, new Date(), { required: true, requireCvv: true }))
-    return found
-  }
-
   async function confirmOrder(event) {
     event.preventDefault()
-    const found = validate()
-    setErrors(found)
     setOrderError(null)
-    if (Object.keys(found).length > 0) return
+    if (!form.check(event.currentTarget)) return
 
     // Left out means "use the saved one" (C35); sent means "this order only" (C36).
     const details = {}
@@ -130,8 +132,8 @@ function SignedInCheckout() {
       navigate(`/checkout/complete/${order.id}`, { replace: true, state: { order } })
     } catch (error) {
       setSubmitting(false)
-      setErrors(fieldErrorsFrom(error))
-      setOrderError(error)
+      if (['PAYMENT_DENIED', 'OUT_OF_STOCK', 'CART_EMPTY'].includes(error.code)) setOrderError(error)
+      else form.fail(error, formRef.current)
     }
   }
 
@@ -151,7 +153,8 @@ function SignedInCheckout() {
         {denied ? (
           <PaymentFailed message={orderError.message} onRetry={retry} />
         ) : (
-          <form onSubmit={confirmOrder} noValidate className="checkout__form">
+          <form ref={formRef} onSubmit={confirmOrder} noValidate className="checkout__form">
+            <FormSummary {...form.summaryProps} />
             <SavedOrNew
               name="shipping-choice"
               legend="Shipping address"
@@ -167,7 +170,7 @@ function SignedInCheckout() {
                 prefix="checkout-shipping"
                 value={address}
                 errors={errorsWithPrefix(errors, 'shipping')}
-                onChange={setAddress}
+                onChange={form.track('shipping', setAddress, address)}
               />
             </SavedOrNew>
 
@@ -187,12 +190,12 @@ function SignedInCheckout() {
                 prefix="checkout-card"
                 value={card}
                 errors={errorsWithPrefix(errors, 'card')}
-                onChange={setCard}
+                onChange={form.track('card', setCard, card)}
                 cvvRequired
               />
             </SavedOrNew>
 
-            {orderError && <OrderError error={orderError} />}
+            {orderError && <StockProblems error={orderError} />}
 
             <button type="submit" className="button button--primary" disabled={submitting}>
               {submitting ? 'Placing order…' : 'Confirm order'}
@@ -203,20 +206,6 @@ function SignedInCheckout() {
         <OrderSummary order={preview} />
       </div>
     </section>
-  )
-}
-
-/**
- * Why "Confirm order" did not go through, other than a denied card (that is PaymentFailed).
- * Nothing was charged or saved, and the cart is kept.
- */
-function OrderError({ error }) {
-  if (error.code === 'OUT_OF_STOCK' || error.code === 'CART_EMPTY') return <StockProblems error={error} />
-  const message = error.code === 'VALIDATION_FAILED' ? 'Please fix the highlighted fields.' : error.message
-  return (
-    <p className="alert alert--error" role="alert">
-      {message}
-    </p>
   )
 }
 

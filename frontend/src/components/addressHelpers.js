@@ -1,3 +1,5 @@
+import { MAX, checkLength, checkPhone, checkPostalCode, normalizePostalCode } from '../forms/rules.js'
+
 /** Blank address in the shape the backend uses. */
 export const EMPTY_ADDRESS = { street: '', city: '', province: '', country: '', postalCode: '', phone: '' }
 
@@ -18,7 +20,9 @@ export function isAddressEmpty(address) {
 }
 
 /**
- * Returns { fieldName: message } for a half-filled address, or {} when it is fine.
+ * Returns { fieldName: message } for a half-filled or mistyped address, or {} when it is fine.
+ * Lengths are the backend's; in Canada (country blank or "Canada") the postal code must look like
+ * "M3J 1P3", and a phone may only use digits, spaces, +, -, ( and ).
  *
  * @param {{ required?: boolean }} [options] required: a blank address is an error too
  *   (checkout needs one); otherwise a blank address is fine and simply left out
@@ -26,6 +30,14 @@ export function isAddressEmpty(address) {
 export function validateAddress(address, { required = false } = {}) {
   if (!required && isAddressEmpty(address)) return {}
   const errors = {}
+  for (const key of ['street', 'city', 'province', 'country']) {
+    const tooLong = checkLength(address[key], MAX[key])
+    if (tooLong) errors[key] = tooLong
+  }
+  const postalCode = checkPostalCode(address.postalCode, address.country)
+  if (postalCode) errors.postalCode = postalCode
+  const phone = checkPhone(address.phone)
+  if (phone) errors.phone = phone
   for (const [key, label] of REQUIRED) {
     if (address[key].trim() === '') errors[key] = `${label} is required.`
   }
@@ -49,11 +61,15 @@ export function formatAddress(address) {
   return [address.street, address.city, place, address.country].filter(Boolean).join(', ')
 }
 
-/** The address as the backend wants it: trimmed, with blank optional fields left out. */
+/**
+ * The address as the backend wants it: trimmed, with blank optional fields left out, and a
+ * Canadian postal code written the usual way ("m3j1p3" -> "M3J 1P3").
+ */
 export function toAddressInput(address) {
   const result = {}
   for (const [key, value] of Object.entries(address)) {
     if (value.trim() !== '') result[key] = value.trim()
   }
+  if (result.postalCode) result.postalCode = normalizePostalCode(result.postalCode, address.country)
   return result
 }

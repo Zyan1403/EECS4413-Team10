@@ -7,6 +7,9 @@ import LookupPicker from '../../components/admin/LookupPicker.jsx'
 import Pager from '../../components/admin/Pager.jsx'
 import SaleRow from '../../components/admin/SaleRow.jsx'
 import Field from '../../components/Field.jsx'
+import FormSummary from '../../components/FormSummary.jsx'
+import { fieldErrorsFrom, formMessageFrom } from '../../formErrors.js'
+import { useFormValidation } from '../../forms/useFormValidation.js'
 
 const PAGE_SIZE = 20
 const MATCHES_SHOWN = 8
@@ -52,7 +55,8 @@ export default function SalesHistoryPage() {
         setError(null)
       })
       .catch((failure) => {
-        if (!controller.signal.aborted) setError(failure.message)
+        // e.g. a link whose dates are the wrong way round: "Start date must be on or before 'to'."
+        if (!controller.signal.aborted) setError(Object.values(fieldErrorsFrom(failure))[0] ?? formMessageFrom(failure))
       })
     return () => controller.abort()
   }, [queryKey, customerId, itemId, from, to, page])
@@ -158,20 +162,18 @@ export default function SalesHistoryPage() {
  */
 function SalesFilters({ initial, names, onRemember, onApply }) {
   const [draft, setDraft] = useState(initial)
-  const [dateError, setDateError] = useState('')
+  const form = useFormValidation(() =>
+    draft.from && draft.to && draft.from > draft.to ? { from: 'The start date must be on or before the end date.' } : {},
+  )
 
   function handleSubmit(event) {
     event.preventDefault()
-    if (draft.from && draft.to && draft.from > draft.to) {
-      setDateError('The start date must be on or before the end date.')
-      return
-    }
-    setDateError('')
-    onApply(draft)
+    if (form.check(event.currentTarget)) onApply(draft)
   }
 
   return (
     <form className="panel admin-filters" onSubmit={handleSubmit} noValidate aria-label="Filter orders">
+      <FormSummary {...form.summaryProps} />
       <div className="form-grid">
         <LookupPicker
           id="sales-customer"
@@ -202,7 +204,7 @@ function SalesFilters({ initial, names, onRemember, onApply }) {
           label="From"
           type="date"
           value={draft.from}
-          error={dateError}
+          error={form.errors.from}
           onChange={(event) => setDraft({ ...draft, from: event.target.value })}
         />
         <Field
@@ -222,7 +224,7 @@ function SalesFilters({ initial, names, onRemember, onApply }) {
           type="button"
           className="button"
           onClick={() => {
-            setDateError('')
+            form.reset()
             onApply({})
           }}
         >

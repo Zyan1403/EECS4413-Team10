@@ -367,7 +367,9 @@ a {
   font-weight: 600;
 }
 
-.field input {
+.field input,
+.field select,
+.field textarea {
   padding: 0.5rem 0.625rem;
   font: inherit;
   color: var(--text);
@@ -376,13 +378,21 @@ a {
   border-radius: 4px;
 }
 
-.field input:focus-visible {
+.field input:focus-visible,
+.field select:focus-visible,
+.field textarea:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
 
-.field input[aria-invalid='true'] {
+.field input[aria-invalid='true'],
+.field select[aria-invalid='true'],
+.field textarea[aria-invalid='true'] {
   border-color: var(--bad);
+}
+
+.field textarea {
+  resize: vertical;
 }
 
 .field__hint,
@@ -418,6 +428,22 @@ a {
 .alert--error {
   color: var(--bad);
   border-color: var(--bad);
+}
+
+/* The summary at the top of a form (FormSummary.jsx). */
+.form-summary p,
+.form-summary ul {
+  margin: 0;
+}
+
+.form-summary ul {
+  margin-top: 0.25rem;
+  padding-left: 1.25rem;
+}
+
+.form-summary:focus-visible {
+  outline: 2px solid var(--bad);
+  outline-offset: 2px;
 }
 
 .alert--ok {

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useAuth } from '../../auth/useAuth.js'
 import AccountFields from '../AccountFields.jsx'
 import { EMPTY_ACCOUNT, toAccountInput, validateAccount } from '../accountHelpers.js'
@@ -6,7 +6,9 @@ import AddressFields from '../AddressFields.jsx'
 import { EMPTY_ADDRESS, toAddressInput, validateAddress } from '../addressHelpers.js'
 import CardFields from '../CardFields.jsx'
 import { EMPTY_CARD, isCardEmpty, toCardInput, validateCard } from '../cardHelpers.js'
-import { addPrefixed, errorsWithPrefix, fieldErrorsFrom } from '../../formErrors.js'
+import FormSummary from '../FormSummary.jsx'
+import { addPrefixed, errorsWithPrefix } from '../../formErrors.js'
+import { useFormValidation } from '../../forms/useFormValidation.js'
 
 /**
  * "Create an account" on the checkout page (spec "I. Checkout View" 2; C31, C32): account name
@@ -16,33 +18,27 @@ import { addPrefixed, errorsWithPrefix, fieldErrorsFrom } from '../../formErrors
  */
 export default function CheckoutSignUp() {
   const { registerAtCheckout } = useAuth()
+  const formRef = useRef(null)
 
   const [account, setAccount] = useState(EMPTY_ACCOUNT)
   const [shipping, setShipping] = useState(EMPTY_ADDRESS)
   const [billingSame, setBillingSame] = useState(true)
   const [billing, setBilling] = useState(EMPTY_ADDRESS)
   const [card, setCard] = useState(EMPTY_CARD)
-  const [errors, setErrors] = useState({})
-  const [formError, setFormError] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
-  function validate() {
+  const form = useFormValidation(() => {
     const found = validateAccount(account)
     addPrefixed(found, 'shipping', validateAddress(shipping, { required: true }))
     if (!billingSame) addPrefixed(found, 'billing', validateAddress(billing, { required: true }))
     addPrefixed(found, 'card', validateCard(card))
     return found
-  }
+  })
+  const { errors } = form
 
   async function handleSubmit(event) {
     event.preventDefault()
-    const found = validate()
-    setErrors(found)
-    setFormError('')
-    if (Object.keys(found).length > 0) {
-      setFormError('Please fix the highlighted fields.')
-      return
-    }
+    if (!form.check(event.currentTarget)) return
 
     const details = toAccountInput(account)
     details.shippingAddress = toAddressInput(shipping)
@@ -55,30 +51,26 @@ export default function CheckoutSignUp() {
       await registerAtCheckout(details)
     } catch (error) {
       setSubmitting(false)
-      const fields = fieldErrorsFrom(error)
-      if (error.code === 'EMAIL_TAKEN') {
-        setErrors({ email: 'An account with this email already exists. Sign in above instead.' })
-      } else if (Object.keys(fields).length > 0) {
-        setErrors(fields)
-        setFormError('Please fix the highlighted fields.')
-      } else {
-        setFormError(error.message)
-      }
+      form.fail(error, formRef.current, {
+        EMAIL_TAKEN: { email: 'An account with this email already exists. Sign in above instead.' },
+      })
     }
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate aria-labelledby="checkout-signup-title">
+    <form ref={formRef} onSubmit={handleSubmit} noValidate aria-labelledby="checkout-signup-title">
       <h2 id="checkout-signup-title">New here? Create an account</h2>
       <p className="muted">Your cart comes with you, and these details are saved for next time.</p>
 
-      {formError && (
-        <p className="alert alert--error" role="alert">
-          {formError}
-        </p>
-      )}
+      <FormSummary {...form.summaryProps} />
 
-      <AccountFields prefix="checkout" value={account} errors={errors} onChange={setAccount} disabled={submitting} />
+      <AccountFields
+        prefix="checkout"
+        value={account}
+        errors={errors}
+        onChange={form.track('', setAccount, account)}
+        disabled={submitting}
+      />
 
       <fieldset className="panel" disabled={submitting}>
         <legend>Shipping address</legend>
@@ -86,7 +78,7 @@ export default function CheckoutSignUp() {
           prefix="signup-shipping"
           value={shipping}
           errors={errorsWithPrefix(errors, 'shipping')}
-          onChange={setShipping}
+          onChange={form.track('shipping', setShipping, shipping)}
         />
       </fieldset>
 
@@ -102,7 +94,7 @@ export default function CheckoutSignUp() {
               prefix="signup-billing"
               value={billing}
               errors={errorsWithPrefix(errors, 'billing')}
-              onChange={setBilling}
+              onChange={form.track('billing', setBilling, billing)}
             />
           </div>
         )}
@@ -114,7 +106,12 @@ export default function CheckoutSignUp() {
           Save it as your default card, or leave it blank and enter one on the next step. We keep only the last 4
           digits, never the full number.
         </p>
-        <CardFields prefix="signup-card" value={card} errors={errorsWithPrefix(errors, 'card')} onChange={setCard} />
+        <CardFields
+          prefix="signup-card"
+          value={card}
+          errors={errorsWithPrefix(errors, 'card')}
+          onChange={form.track('card', setCard, card)}
+        />
       </fieldset>
 
       <button type="submit" className="button button--primary" disabled={submitting}>

@@ -1,3 +1,4 @@
+import { MAX, isCanada } from '../forms/rules.js'
 import Field from './Field.jsx'
 
 /**
@@ -23,12 +24,22 @@ export default function AddressFields({ prefix, value, errors = {}, onChange, di
 
   return (
     <div className="form-grid">
-      <div className="form-grid__wide">{field('street', 'Street', { autoComplete: `${prefix} street-address` })}</div>
-      {field('city', 'City', { autoComplete: `${prefix} address-level2` })}
-      {field('province', 'Province', { autoComplete: `${prefix} address-level1` })}
-      {field('country', 'Country (optional)', { autoComplete: `${prefix} country-name`, hint: 'Defaults to Canada.' })}
-      {field('postalCode', 'Postal code', { autoComplete: `${prefix} postal-code` })}
-      {field('phone', 'Delivery phone (optional)', { type: 'tel', autoComplete: `${prefix} tel` })}
+      <div className="form-grid__wide">
+        {field('street', 'Street', { autoComplete: `${prefix} street-address`, maxLength: MAX.street })}
+      </div>
+      {field('city', 'City', { autoComplete: `${prefix} address-level2`, maxLength: MAX.city })}
+      {field('province', 'Province', { autoComplete: `${prefix} address-level1`, maxLength: MAX.province })}
+      {field('country', 'Country (optional)', {
+        autoComplete: `${prefix} country-name`,
+        maxLength: MAX.country,
+        hint: 'Defaults to Canada.',
+      })}
+      {field('postalCode', 'Postal code', {
+        autoComplete: `${prefix} postal-code`,
+        maxLength: MAX.postalCode,
+        hint: isCanada(value.country) ? 'For example M3J 1P3.' : undefined,
+      })}
+      {field('phone', 'Delivery phone (optional)', { type: 'tel', autoComplete: `${prefix} tel`, maxLength: MAX.phone })}
     </div>
   )
 }

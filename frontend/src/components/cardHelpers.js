@@ -1,3 +1,7 @@
+import { MAX } from '../forms/rules.js'
+
+const MAX_CARD_HOLDER = MAX.cardHolder
+
 /** Blank card form. The full number and CVV only ever live in this form and the request. */
 export const EMPTY_CARD = { cardHolder: '', cardNumber: '', expiry: '', cvv: '' }
 
@@ -20,6 +24,7 @@ export function validateCard(card, today = new Date(), { required = false, requi
   if (!required && isCardEmpty(card)) return {}
   const errors = {}
   if (card.cardHolder.trim() === '') errors.cardHolder = 'Name on the card is required.'
+  else if (card.cardHolder.trim().length > MAX_CARD_HOLDER) errors.cardHolder = `Use at most ${MAX_CARD_HOLDER} characters.`
   if (!/^\d( ?\d){12,18}$/.test(card.cardNumber.trim())) errors.cardNumber = 'Enter 13 to 19 digits.'
 
   const match = /^(0[1-9]|1[0-2])\/(\d{2})$/.exec(card.expiry.trim())

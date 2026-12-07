@@ -24,7 +24,7 @@ export default function CardFields({ prefix, value, errors = {}, onChange, disab
 
   return (
     <div className="form-grid">
-      <div className="form-grid__wide">{field('cardHolder', 'Name on card', { autoComplete: 'cc-name' })}</div>
+      <div className="form-grid__wide">{field('cardHolder', 'Name on card', { autoComplete: 'cc-name', maxLength: 200 })}</div>
       <div className="form-grid__wide">
         {field('cardNumber', 'Card number', { autoComplete: 'cc-number', inputMode: 'numeric', maxLength: 23 })}
       </div>

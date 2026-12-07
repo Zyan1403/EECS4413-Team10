@@ -83,9 +83,7 @@
 }
 
 .admin-search input,
-.admin-search select,
-.field select,
-.field textarea {
+.admin-search select {
   padding: 0.5rem 0.625rem;
   font: inherit;
   color: var(--text);
@@ -94,21 +92,10 @@
   border-radius: 4px;
 }
 
-.field textarea {
-  resize: vertical;
-}
-
 .admin-search input:focus-visible,
-.admin-search select:focus-visible,
-.field select:focus-visible,
-.field textarea:focus-visible {
+.admin-search select:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
-}
-
-.field select[aria-invalid='true'],
-.field textarea[aria-invalid='true'] {
-  border-color: var(--bad);
 }
 
 /* A label for a picker whose control isn't an <input> (matches .field label). */

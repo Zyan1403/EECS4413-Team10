@@ -1,9 +1,11 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router'
 import { useAuth } from '../auth/useAuth.js'
+import { EMAIL_PATTERN } from '../components/accountHelpers.js'
 import Field from '../components/Field.jsx'
-
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+import FormSummary from '../components/FormSummary.jsx'
+import { MAX } from '../forms/rules.js'
+import { useFormValidation } from '../forms/useFormValidation.js'
 
 /**
  * Sign in (spec "J. Registration View", log in; C04). Afterwards goes back to the page that sent
@@ -14,39 +16,35 @@ export default function LoginPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const redirectTo = location.state?.from ?? '/'
+  const formRef = useRef(null)
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [errors, setErrors] = useState({})
-  const [formError, setFormError] = useState('')
   const [submitting, setSubmitting] = useState(false)
+
+  const form = useFormValidation(() => {
+    const found = {}
+    if (email.trim() === '') found.email = 'Enter your email address.'
+    else if (!EMAIL_PATTERN.test(email.trim())) found.email = 'Enter a valid email address, like name@example.com.'
+    if (password === '') found.password = 'Enter your password.'
+    return found
+  })
 
   if (!loading && user) return <Navigate to={redirectTo} replace />
 
-  function validate() {
-    const found = {}
-    if (!EMAIL_PATTERN.test(email.trim())) found.email = 'Enter a valid email address.'
-    if (password === '') found.password = 'Enter your password.'
-    return found
-  }
-
   async function handleSubmit(event) {
     event.preventDefault()
-    const found = validate()
-    setErrors(found)
-    setFormError('')
-    if (Object.keys(found).length > 0) return
+    if (!form.check(event.currentTarget)) return
 
     setSubmitting(true)
     try {
       await signIn(email.trim(), password)
       navigate(redirectTo, { replace: true })
     } catch (error) {
-      // A wrong password and an unknown email get the same message on purpose.
-      setFormError(error.status === 401 ? 'Incorrect email or password.' : error.message)
       setPassword('')
-    } finally {
       setSubmitting(false)
+      // A wrong password and an unknown email get the same message on purpose.
+      form.fail(error, formRef.current, { INVALID_CREDENTIALS: 'Incorrect email or password.' })
     }
   }
 
@@ -59,21 +57,18 @@ export default function LoginPage() {
         location.state?.from && <p className="muted">Please sign in to continue.</p>
       )}
 
-      <form onSubmit={handleSubmit} noValidate>
-        {formError && (
-          <p className="alert alert--error" role="alert">
-            {formError}
-          </p>
-        )}
+      <form ref={formRef} onSubmit={handleSubmit} noValidate>
+        <FormSummary {...form.summaryProps} />
         <Field
           id="login-email"
           label="Email"
           type="email"
           autoComplete="email"
+          maxLength={MAX.email}
           value={email}
-          error={errors.email}
+          error={form.errors.email}
           disabled={submitting}
-          onChange={(event) => setEmail(event.target.value)}
+          onChange={(event) => form.track('email', setEmail)(event.target.value)}
         />
         <Field
           id="login-password"
@@ -81,9 +76,9 @@ export default function LoginPage() {
           type="password"
           autoComplete="current-password"
           value={password}
-          error={errors.password}
+          error={form.errors.password}
           disabled={submitting}
-          onChange={(event) => setPassword(event.target.value)}
+          onChange={(event) => form.track('password', setPassword)(event.target.value)}
         />
         <button type="submit" className="button button--primary" disabled={submitting}>
           {submitting ? 'Signing in…' : 'Sign in'}

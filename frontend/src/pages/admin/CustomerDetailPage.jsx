@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { getCustomer, listCustomerOrders, updateCustomer } from '../../api/admin.js'
 import { customerName } from '../../components/admin/adminHelpers.js'
@@ -7,7 +7,9 @@ import SaleRow from '../../components/admin/SaleRow.jsx'
 import { formatAddress } from '../../components/addressHelpers.js'
 import { formatCard } from '../../components/cardHelpers.js'
 import Field from '../../components/Field.jsx'
-import { fieldErrorsFrom } from '../../formErrors.js'
+import FormSummary from '../../components/FormSummary.jsx'
+import { validateNameAndPhone } from '../../components/accountHelpers.js'
+import { useFormValidation } from '../../forms/useFormValidation.js'
 
 const ORDERS_PER_PAGE = 5
 
@@ -79,20 +81,18 @@ function CustomerForm({ customer, onSaved }) {
     lastName: customer.lastName,
     phone: customer.phone ?? '',
   })
-  const [errors, setErrors] = useState({})
-  const [formError, setFormError] = useState('')
   const [savedMessage, setSavedMessage] = useState('')
   const [saving, setSaving] = useState(false)
+  const formRef = useRef(null)
+
+  const form = useFormValidation(() => validateNameAndPhone(values))
+  const { errors } = form
+  const change = (key) => (event) => form.track('', setValues, values)({ ...values, [key]: event.target.value })
 
   async function handleSubmit(event) {
     event.preventDefault()
-    const found = {}
-    if (values.firstName.trim() === '') found.firstName = 'First name is required.'
-    if (values.lastName.trim() === '') found.lastName = 'Last name is required.'
-    setErrors(found)
     setSavedMessage('')
-    setFormError(Object.keys(found).length > 0 ? 'Please fix the highlighted fields.' : '')
-    if (Object.keys(found).length > 0) return
+    if (!form.check(event.currentTarget)) return
 
     setSaving(true)
     try {
@@ -102,26 +102,21 @@ function CustomerForm({ customer, onSaved }) {
         phone: values.phone.trim() === '' ? null : values.phone.trim(),
       })
       setValues({ firstName: saved.firstName, lastName: saved.lastName, phone: saved.phone ?? '' })
+      form.reset()
       onSaved(saved)
       setSavedMessage('The customer’s details were saved.')
-    } catch (error) {
-      const fields = fieldErrorsFrom(error)
-      setErrors(fields)
-      setFormError(Object.keys(fields).length > 0 ? 'Please fix the highlighted fields.' : error.message)
-    } finally {
       setSaving(false)
+    } catch (error) {
+      setSaving(false)
+      form.fail(error, formRef.current)
     }
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate aria-labelledby="customer-form-title">
+    <form ref={formRef} onSubmit={handleSubmit} noValidate aria-labelledby="customer-form-title">
       <fieldset className="panel" disabled={saving}>
         <legend id="customer-form-title">Name and contact</legend>
-        {formError && (
-          <p className="alert alert--error" role="alert">
-            {formError}
-          </p>
-        )}
+        <FormSummary {...form.summaryProps} />
         {savedMessage && (
           <p className="alert alert--ok" role="status">
             {savedMessage}
@@ -134,7 +129,7 @@ function CustomerForm({ customer, onSaved }) {
             maxLength={100}
             value={values.firstName}
             error={errors.firstName}
-            onChange={(event) => setValues({ ...values, firstName: event.target.value })}
+            onChange={change('firstName')}
           />
           <Field
             id="customer-last-name"
@@ -142,7 +137,7 @@ function CustomerForm({ customer, onSaved }) {
             maxLength={100}
             value={values.lastName}
             error={errors.lastName}
-            onChange={(event) => setValues({ ...values, lastName: event.target.value })}
+            onChange={change('lastName')}
           />
           <Field
             id="customer-email"
@@ -158,7 +153,7 @@ function CustomerForm({ customer, onSaved }) {
             maxLength={20}
             value={values.phone}
             error={errors.phone}
-            onChange={(event) => setValues({ ...values, phone: event.target.value })}
+            onChange={change('phone')}
           />
         </div>
         <button type="submit" className="button button--primary">
