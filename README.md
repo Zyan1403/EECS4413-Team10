@@ -4,6 +4,13 @@ An online music store with a pixel-art shop floor. Customers walk into a top-dow
 
 Built for EECS 4413 (Building E-Commerce Systems), York University, Fall 2026.
 
+## Submission
+
+- **Source code and SQL scripts:** submitted on eClass. Download the zip and extract it; everything below runs from the extracted folder (the one containing this README).
+- **SQL scripts:** in [`backend/src/main/resources/db/migration/`](backend/src/main/resources/db/migration/): `V1__schema.sql` (tables), `V2__seed.sql` (catalog) and `V3__seed_demo_accounts_orders.sql` (demo accounts and orders). The backend runs them automatically on first start.
+- **How to run:** with Docker, see [Running the app](#running-the-app). Without Docker, see [Running on localhost without Docker](#running-on-localhost-without-docker).
+- **Admin account:** `admin@zyansons.test` / `Admin@4413`
+
 ## Features
 
 **Customers**
@@ -36,19 +43,16 @@ Built for EECS 4413 (Building E-Commerce Systems), York University, Fall 2026.
 
 **Deployment:** the app is deployed with **Docker Compose**, so it runs on any machine with Docker. It is not hosted in the cloud, so there is no public link. Docker Compose starts everything: the database (created and filled with demo data on first start), the backend API, the mock payment service and the website.
 
-**Prerequisites:** [Docker Desktop](https://www.docker.com/products/docker-desktop/) (on Windows, with the WSL2 backend; it includes Docker Compose) and Git. Nothing else is needed: Java, Node and PostgreSQL run inside the containers.
+**Prerequisites:** [Docker Desktop](https://www.docker.com/products/docker-desktop/) (on Windows, with the WSL2 backend; it includes Docker Compose). On Windows, also install [Git for Windows](https://git-scm.com/downloads) and run the commands below in Git Bash. Nothing else is needed: Java, Node and PostgreSQL run inside the containers.
 
-**1. Get the code and create the settings file.**
+**1. Get the code.** Download the zip from eClass, extract it, and open a terminal in the extracted folder (the one with `docker-compose.yml`).
+
+**2. Settings file: already included.** The submission comes with a ready-to-use `.env` in the project folder, filled with local-only demo values (`DB_USER`, `DB_PASSWORD`, `JWT_SECRET`), so there is nothing to set up. These values only work for the local Docker database and are not used anywhere else.
+
+If `.env` is missing (for example, a hidden-file setting dropped it while extracting), recreate it:
 
 ```bash
-git clone https://github.com/Zyan1403/EECS4413-Team10.git
-cd EECS4413-Team10
 cp .env.example .env
-```
-
-**2. Fill in the two required values in `.env`.** Any long random strings work. To generate them:
-
-```bash
 openssl rand -base64 24    # paste the result after DB_PASSWORD=
 openssl rand -base64 48    # paste the result after JWT_SECRET=
 ```
@@ -113,6 +117,50 @@ docker compose up --build
 
 **Port already in use?** Another app is using 5173, 8080, 8081 or 5433. Stop it, or change the left-hand number of that service's `ports:` entry in your own copy of `docker-compose.yml` and don't commit that change.
 
+### Running on localhost without Docker
+
+**1. Install:**
+
+- [Java 21 (JDK)](https://adoptium.net/temurin/releases/?version=21)
+- [Node.js](https://nodejs.org/) 22.22 or newer
+- [PostgreSQL 16](https://www.postgresql.org/download/)
+
+Maven isn't needed: the included `mvnw` script downloads it. On Windows, run the commands below in Git Bash.
+
+**2. Create the database.** Open `psql` as the `postgres` user (on Windows, the "SQL Shell (psql)" app) and run this with a password of your choice, using only letters and digits:
+
+```sql
+CREATE USER estore WITH PASSWORD 'your-password';
+CREATE DATABASE estore OWNER estore;
+```
+
+**3. Update the settings file.** Open the included `.env` in the project folder (or create it with `cp .env.example .env`) and set these values:
+
+```properties
+DB_USER=estore
+DB_PASSWORD=your-password
+DATABASE_URL=jdbc:postgresql://localhost:5432/estore
+JWT_SECRET=paste the output of: openssl rand -base64 48
+```
+
+`JWT_SECRET` must be on one line. `5432` is PostgreSQL's default port; change it if yours is different.
+
+**4. Start the three parts,** each in its own terminal opened in the project folder:
+
+```bash
+cd payment-service && sh mvnw spring-boot:run      # terminal 1: http://localhost:8081
+```
+
+```bash
+cd backend && sh mvnw spring-boot:run              # terminal 2: http://localhost:8080
+```
+
+```bash
+cd frontend && npm install && npm run dev          # terminal 3: http://localhost:5173
+```
+
+The backend creates the tables and demo data on its first start. Open http://localhost:5173 and sign in with the demo accounts above. Press Ctrl+C in each terminal to stop.
+
 ### Production (Docker)
 
 [`docker-compose.prod.yml`](docker-compose.prod.yml) runs the built app the way it is deployed: nginx serves the React build and forwards `/api` and `/images` to the backend, so the site is one origin. Only nginx is published; Postgres, the backend and the payment service stay inside the Compose network. It uses the same `.env` as development, with its own project name and database volume, so it never touches your development data.
@@ -128,7 +176,7 @@ Flyway creates the schema and seed data on the first start. The API and payment 
 
 ### Environment variables
 
-All configuration comes from one git-ignored `.env` file in the repo root. Copy [`.env.example`](.env.example) and fill in your own values; nobody shares passwords, and each teammate generates their own.
+All configuration comes from one `.env` file in the project root. The submitted zip includes a ready-made `.env` with local-only demo values so the app runs with no setup; [`.env.example`](.env.example) is the template if you need to recreate it.
 
 | Variable | Used by | Purpose |
 | --- | --- | --- |
@@ -144,7 +192,7 @@ All configuration comes from one git-ignored `.env` file in the repo root. Copy 
 
 If a required value is missing, the backend refuses to start and names the missing variable.
 
-Never commit `.env`. Only `.env.example` belongs in the repo. Cloud values go in the host's secret settings, never in a file.
+`.env` is included in both the submitted zip and this (private) repo for convenience, even though `.gitignore` lists it. Its values are for local Docker use only; a real deployment would use different values set in the host's secret settings, never in a file.
 
 ### Config profiles
 
@@ -162,7 +210,8 @@ The profile files are in [`backend/src/main/resources/`](backend/src/main/resour
 EECS4413-Team10/
 ├── docker-compose.yml           Development setup (the one in "Running the app")
 ├── docker-compose.prod.yml      Production setup: nginx + built frontend
-├── .env.example                 Template for your .env
+├── .env                         Ready-made local settings (local demo values)
+├── .env.example                 Template for .env
 ├── backend/                     Spring Boot app (main API)
 │   └── src/main/java/.../estore/
 │       ├── controller/          REST endpoints: validate input, call a service, return JSON
@@ -225,8 +274,8 @@ Both create test customers, a product and orders each run; `docker compose down 
 
 | Part | Command | What runs |
 | --- | --- | --- |
-| Backend | `cd backend && ./mvnw verify` | Controller, service and architecture tests; coverage report in `backend/target/site/jacoco/index.html` |
-| Payment service | `cd payment-service && ./mvnw test` | The approve/deny rule and request validation |
+| Backend | `cd backend && sh mvnw verify` | Controller, service and architecture tests; coverage report in `backend/target/site/jacoco/index.html` |
+| Payment service | `cd payment-service && sh mvnw test` | The approve/deny rule and request validation |
 | Frontend | `cd frontend && npm install && npm test` | Form validation and sound demo helpers (Vitest) |
 
 GitHub Actions runs the backend, payment service and frontend checks on every pull request.
