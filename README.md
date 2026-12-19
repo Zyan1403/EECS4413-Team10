@@ -6,7 +6,7 @@ Built for EECS 4413 (Building E-Commerce Systems), York University, Fall 2026.
 
 ## Submission
 
-- **Source code and SQL scripts:** submitted on eClass. Download the zip and extract it; everything below runs from the extracted folder (the one containing this README).
+- **Source code and SQL scripts:** submitted on eClass, and also on GitHub at https://github.com/Zyan1403/EECS4413-Team10. Download the zip and extract it, or clone the repo; everything below runs from that folder (the one containing this README).
 - **SQL scripts:** in [`backend/src/main/resources/db/migration/`](backend/src/main/resources/db/migration/): `V1__schema.sql` (tables), `V2__seed.sql` (catalog) and `V3__seed_demo_accounts_orders.sql` (demo accounts and orders). The backend runs them automatically on first start.
 - **How to run:** with Docker, see [Running the app](#running-the-app). Without Docker, see [Running on localhost without Docker](#running-on-localhost-without-docker).
 - **Admin account:** `admin@zyansons.test` / `Admin@4413`
@@ -45,9 +45,16 @@ Built for EECS 4413 (Building E-Commerce Systems), York University, Fall 2026.
 
 **Prerequisites:** [Docker Desktop](https://www.docker.com/products/docker-desktop/) (on Windows, with the WSL2 backend; it includes Docker Compose). On Windows, also install [Git for Windows](https://git-scm.com/downloads) and run the commands below in Git Bash. Nothing else is needed: Java, Node and PostgreSQL run inside the containers.
 
-**1. Get the code.** Download the zip from eClass, extract it, and open a terminal in the extracted folder (the one with `docker-compose.yml`).
+**1. Get the code.** Download the zip from eClass and extract it, or clone the repo:
 
-**2. Settings file: already included.** The submission comes with a ready-to-use `.env` in the project folder, filled with local-only demo values (`DB_USER`, `DB_PASSWORD`, `JWT_SECRET`), so there is nothing to set up. These values only work for the local Docker database and are not used anywhere else.
+```bash
+git clone https://github.com/Zyan1403/EECS4413-Team10.git
+cd EECS4413-Team10
+```
+
+Open a terminal in that folder (the one with `docker-compose.yml`).
+
+**2. Settings file: already included.** The zip and the repo both come with a ready-to-use `.env` in the project folder, filled with local-only demo values (`DB_USER`, `DB_PASSWORD`, `JWT_SECRET`), so there is nothing to set up. These values only work for the local Docker database and are not used anywhere else.
 
 If `.env` is missing (for example, a hidden-file setting dropped it while extracting), recreate it:
 
@@ -176,7 +183,7 @@ Flyway creates the schema and seed data on the first start. The API and payment 
 
 ### Environment variables
 
-All configuration comes from one `.env` file in the project root. The submitted zip includes a ready-made `.env` with local-only demo values so the app runs with no setup; [`.env.example`](.env.example) is the template if you need to recreate it.
+All configuration comes from one `.env` file in the project root. The submitted zip and the repo include a ready-made `.env` with local-only demo values so the app runs with no setup; [`.env.example`](.env.example) is the template if you need to recreate it.
 
 | Variable | Used by | Purpose |
 | --- | --- | --- |
@@ -192,7 +199,7 @@ All configuration comes from one `.env` file in the project root. The submitted 
 
 If a required value is missing, the backend refuses to start and names the missing variable.
 
-`.env` is included in both the submitted zip and this (private) repo for convenience, even though `.gitignore` lists it. Its values are for local Docker use only; a real deployment would use different values set in the host's secret settings, never in a file.
+`.env` is included in both the submitted zip and this repo for convenience, even though `.gitignore` lists it. Its values are for local Docker use only; a real deployment would use different values set in the host's secret settings, never in a file.
 
 ### Config profiles
 
