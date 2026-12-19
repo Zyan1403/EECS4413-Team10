@@ -12,3 +12,4 @@ mvnw  text eol=lf
 # Windows scripts: always Windows line endings (CRLF)
 *.cmd text eol=crlf
 *.bat text eol=crlf
+.env  text eol=lf
